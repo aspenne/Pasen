@@ -1,8 +1,20 @@
+import type { QueueScope } from '@pasen/shared'
+
 import { LiveGameCard } from '@/components/LiveGameCard'
 import type { LiveGame, StaticData } from '@/lib/api'
 
 /** Games in progress, wherever someone is on the site. Nothing at all when nobody plays. */
-export function LiveRail({ games, staticData }: { games: LiveGame[]; staticData?: StaticData }) {
+export function LiveRail({
+  games,
+  staticData,
+  group,
+  scope,
+}: {
+  games: LiveGame[]
+  staticData?: StaticData
+  group: string
+  scope: QueueScope
+}) {
   if (games.length === 0) return null
   return (
     <section aria-labelledby="live-rail">
@@ -18,6 +30,7 @@ export function LiveRail({ games, staticData }: { games: LiveGame[]; staticData?
             staticData={staticData}
             queueLabel={staticData?.queues?.[String(game.queueId)]?.description ?? game.gameMode}
             compact
+            to={{ group, scope }}
           />
         ))}
       </div>
