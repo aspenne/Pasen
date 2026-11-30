@@ -5,6 +5,7 @@ import { PLATFORM_SHORT, SCOPE_LABELS, type Platform } from '@pasen/shared'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
 import { CountUp } from '@/components/CountUp'
+import { LiveGameCard } from '@/components/LiveGameCard'
 import { MatchHistoryRow } from '@/components/MatchHistoryRow'
 import { PlayerBanner } from '@/components/PlayerBanner'
 import { ProfileCard } from '@/components/ProfileCard'
@@ -12,6 +13,7 @@ import { RankPanel } from '@/components/RankPanel'
 import { Reveal } from '@/components/Reveal'
 import { SortableHead } from '@/components/SortableHead'
 import { StatTile } from '@/components/StatTile'
+import { TwitchLink } from '@/components/TwitchLink'
 import { ChampionBars } from '@/components/charts/ChampionBars'
 import { LpCurve } from '@/components/charts/LpCurve'
 import { ProfileRadar } from '@/components/charts/ProfileRadar'
@@ -71,6 +73,13 @@ function MemberPage() {
     // Three whole apex leagues sit behind this; the server caches it hourly.
     staleTime: 30 * 60_000,
   })
+  // Same key as the group layout, which keeps it fresh: this only reads it.
+  const { data: live } = useQuery({
+    queryKey: ['live', group],
+    queryFn: () => api.live(group),
+    refetchInterval: 20_000,
+  })
+
   const { data: boards } = useQuery({
     queryKey: ['leaderboards', group, 'all', scope],
     queryFn: () => api.leaderboards(group, { period: 'all', scope }),
@@ -89,6 +98,10 @@ function MemberPage() {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   })
+
+  const liveGame = live?.games.find((game) =>
+    game.participants.some((participant) => participant.memberSlug === memberSlug)
+  )
 
   const rosterEntry = overview?.members.find((entry) => entry.slug === memberSlug)
   const rosterIndex = overview?.members.findIndex((entry) => entry.slug === memberSlug) ?? 0
@@ -166,6 +179,20 @@ function MemberPage() {
       className="space-y-6"
       style={{ '--tint': tierColor(solo?.tier) } as CSSProperties}
     >
+      {/*
+        Above the banner, where a game in progress is the first thing to see.
+        It is the same card as the live rail's, so it folds out into both
+        line-ups; the player's own name is not a link back to this page.
+      */}
+      {liveGame && (
+        <LiveGameCard
+          game={liveGame}
+          staticData={staticData}
+          queueLabel={staticData?.queues?.[String(liveGame.queueId)]?.description ?? liveGame.gameMode}
+          destination={{ group, scope, exceptSlug: memberSlug }}
+        />
+      )}
+
       {isPending ? (
         <Skeleton className="h-[126px] rounded-[10px]" />
       ) : (
@@ -192,7 +219,10 @@ function MemberPage() {
           championId={pool?.entries[0]?.championId}
           staticData={staticData}
           accent={accent}
-        />
+          live={liveGame !== undefined}
+        >
+          {profile?.twitchLogin && <TwitchLink login={profile.twitchLogin} />}
+        </PlayerBanner>
       )}
 
       {syncing && (

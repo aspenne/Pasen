@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { QueueScope } from '@pasen/shared'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
 import {
@@ -25,6 +27,39 @@ function useElapsed(startedAt: string, reportedSeconds: number) {
 
   const drift = Math.floor((now - new Date(startedAt).getTime()) / 1000)
   return Math.max(reportedSeconds, drift, 0)
+}
+
+/** Where a name in a card leads, when it leads anywhere. */
+type Destination = { group: string; scope: QueueScope; exceptSlug?: string }
+
+/**
+ * A tracked player's name is a way to their page; anyone else's is just a name.
+ * The page you are already on gets no link to itself.
+ */
+function PlayerLink({
+  participant,
+  destination,
+  className,
+  children,
+}: {
+  participant: LiveParticipant
+  destination?: Destination
+  className?: string
+  children: ReactNode
+}) {
+  if (!destination || !participant.tracked || !participant.memberSlug || participant.memberSlug === destination.exceptSlug) {
+    return <span className={className}>{children}</span>
+  }
+  return (
+    <Link
+      to="/$group/players/$member"
+      params={{ group: destination.group, member: participant.memberSlug }}
+      search={{ scope: destination.scope }}
+      className={`${className ?? ''} rounded-[3px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent`}
+    >
+      {children}
+    </Link>
+  )
 }
 
 function SpellPair({
@@ -54,9 +89,11 @@ function SpellPair({
 function PlayerRow({
   participant,
   staticData,
+  destination,
 }: {
   participant: LiveParticipant
   staticData?: StaticData
+  destination?: Destination
 }) {
   const crest = tierCrest(participant.rank?.tier)
   const name = participant.displayName ?? participant.riotId ?? 'Unknown player'
@@ -81,7 +118,9 @@ function PlayerRow({
             participant.tracked ? 'text-accent' : 'text-ink-muted'
           }`}
         >
-          {name}
+          <PlayerLink participant={participant} destination={destination}>
+            {name}
+          </PlayerLink>
         </div>
         <div className="flex items-center gap-1">
           {crest && (
@@ -104,10 +143,13 @@ export function LiveGameCard({
   staticData,
   queueLabel,
   compact = false,
+  destination,
 }: {
   game: LiveGame
   staticData?: StaticData
   queueLabel: string
+  /** Where tracked players' names lead. Without it the names are plain text. */
+  destination?: Destination
   /** In a side column: the two sides stack instead of sitting side by side. */
   compact?: boolean
 }) {
@@ -129,49 +171,51 @@ export function LiveGameCard({
           Collapsed by default: the headline is that they are playing, and a
           ten-player line-up on every card would bury the day underneath the
           few games happening right now.
+
+          Who, and on what, sits above the trigger rather than inside it. The
+          champion is the first thing anyone wants from a game in progress, and
+          the names lead to the players' pages - a link cannot live inside the
+          trigger's button, so only the line underneath toggles the line-up.
         */}
-        <AccordionTrigger className="min-w-0 items-center gap-3 rounded-none px-4 py-3 hover:no-underline data-[state=open]:border-b data-[state=open]:border-line">
-          <span className="min-w-0 flex-1 text-left">
-            {/*
-              Who, and on what. The champion is the first thing anyone wants
-              from a game in progress, and it used to be buried inside the
-              line-up - collapsed, the card named people and showed nothing.
-            */}
-            <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {ours.map((participant) => (
-                <span
-                  key={participant.puuid ?? `${participant.teamId}:${participant.championId}`}
-                  className="flex min-w-0 items-center gap-2"
-                >
-                  <ChampionIcon
-                    championId={participant.championId}
-                    championName={
-                      staticData?.champions?.[String(participant.championId)]?.name ??
-                      String(participant.championId)
-                    }
-                    staticData={staticData}
-                    size={34}
-                    className="rounded-[9px]"
-                  />
-                  <span className="min-w-0">
-                    <span className="display block truncate text-[15px] font-semibold text-ink">
-                      {participant.displayName ?? participant.riotId}
-                    </span>
-                    <span className="block truncate text-[11px] font-normal text-ink-dim">
-                      {staticData?.champions?.[String(participant.championId)]?.name ?? 'Champion'}
-                    </span>
+        <div className="flex items-start gap-3 px-4 pt-3">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+            {ours.map((participant) => (
+              <PlayerLink
+                key={participant.puuid ?? `${participant.teamId}:${participant.championId}`}
+                participant={participant}
+                destination={destination}
+                className="flex min-w-0 items-center gap-2"
+              >
+                <ChampionIcon
+                  championId={participant.championId}
+                  championName={
+                    staticData?.champions?.[String(participant.championId)]?.name ??
+                    String(participant.championId)
+                  }
+                  staticData={staticData}
+                  size={34}
+                  className="rounded-[9px]"
+                />
+                <span className="min-w-0">
+                  <span className="display block truncate text-[15px] font-semibold text-ink">
+                    {participant.displayName ?? participant.riotId}
+                  </span>
+                  <span className="block truncate text-[11px] font-normal text-ink-dim">
+                    {staticData?.champions?.[String(participant.championId)]?.name ?? 'Champion'}
                   </span>
                 </span>
-              ))}
-            </span>
-
-            <span className="mt-2 block truncate text-[12px] font-normal text-ink-dim">
-              {queueLabel} · {open ? 'hide the line-up' : 'see who they are against'}
-            </span>
+              </PlayerLink>
+            ))}
           </span>
 
           <span className="display tnum shrink-0 text-[20px] font-semibold text-accent">
             {duration(elapsed)}
+          </span>
+        </div>
+
+        <AccordionTrigger className="min-w-0 items-center gap-3 rounded-none px-4 pb-3 pt-2 text-[12px] font-normal text-ink-dim hover:no-underline data-[state=open]:border-b data-[state=open]:border-line">
+          <span className="min-w-0 flex-1 truncate text-left">
+            {queueLabel} · {open ? 'hide the line-up' : 'see who they are against'}
           </span>
         </AccordionTrigger>
 
@@ -187,6 +231,7 @@ export function LiveGameCard({
                     key={participant.puuid ?? `${participant.teamId}:${participant.championId}`}
                     participant={participant}
                     staticData={staticData}
+                    destination={destination}
                   />
                 ))}
               </div>

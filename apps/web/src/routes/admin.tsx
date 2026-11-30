@@ -9,6 +9,7 @@ import { AccountForms } from '@/components/account/AccountForms'
 import { CaptureDevices } from '@/components/admin/CaptureDevices'
 import { CustomGames } from '@/components/admin/CustomGames'
 import { MainAccount } from '@/components/admin/MainAccount'
+import { TwitchChannels } from '@/components/admin/TwitchChannels'
 import { PreviousNames } from '@/components/admin/PreviousNames'
 import { Users } from '@/components/admin/Users'
 import { Button } from '@/components/ui/button'
@@ -131,6 +132,7 @@ function Console({ self }: { self: string | null }) {
       {/* Above the accounts: a handful of rows, where thirty accounts would bury it. */}
       <Users accounts={status.data.accounts} self={self} />
       <AccountsCard accounts={status.data.accounts} />
+      <TwitchChannels accounts={status.data.accounts} />
       <CustomGames group={DEFAULT_GROUP} />
       <CaptureDevices group={DEFAULT_GROUP} />
     </div>

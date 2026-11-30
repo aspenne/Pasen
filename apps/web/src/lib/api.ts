@@ -439,6 +439,8 @@ export type MemberProfile = {
   displayName: string
   avatarUrl: string | null
   accentColor: string | null
+  /** Their Twitch channel's login; null when they do not stream. */
+  twitchLogin: string | null
   accounts: (MemberAccount & { lastSyncedAt: string | null })[]
 }
 
@@ -591,6 +593,7 @@ export type AdminAccount = {
   platform: string
   memberSlug: string
   displayName: string
+  twitchLogin: string | null
   summonerLevel: number | null
   backfillState: 'pending' | 'running' | 'done' | 'failed'
   backfillError: string | null
@@ -894,8 +897,8 @@ export const api = {
     apiFetch<void>(`/api/admin/accounts/${id}`, { method: 'DELETE' }),
   resyncAccount: (id: number) =>
     apiFetch<{ id: number }>(`/api/admin/accounts/${id}/resync`, { method: 'POST' }),
-  /** A member's colour. Their name is not set here: it follows their first account's Riot ID. */
-  updateMember: (slug: string, payload: { accentColor?: string | null }) =>
+  /** A member's colour and Twitch login. Their name is not set here: it follows their first account's Riot ID. */
+  updateMember: (slug: string, payload: { accentColor?: string | null; twitchLogin?: string | null }) =>
     apiFetch<{ slug: string }>(`/api/admin/members/${slug}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),

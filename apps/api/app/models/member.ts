@@ -27,6 +27,10 @@ export default class Member extends BaseModel {
   @column()
   declare accentColor: string | null
 
+  /** Their Twitch channel's login, for the link on their page; null if they do not stream. */
+  @column()
+  declare twitchLogin: string | null
+
   /** A person's smurfs. Stats aggregate across all of them. */
   @hasMany(() => RiotAccount)
   declare riotAccounts: HasMany<typeof RiotAccount>

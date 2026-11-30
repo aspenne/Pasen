@@ -135,6 +135,36 @@ test.group('Admin API', (group) => {
     assert.equal(member.accentColor, '#d4af5a')
   })
 
+  test("sets a member's Twitch login, lowercased, and clears it with null", async ({ client, assert }) => {
+    const admin = await seedAdmin()
+    await seedGroup()
+
+    const set = await client
+      .patch('/api/admin/members/patate')
+      .json({ twitchLogin: 'Patate_TV' })
+      .loginAs(admin)
+    set.assertStatus(200)
+    assert.equal((await Member.findByOrFail('slug', 'patate')).twitchLogin, 'patate_tv')
+
+    // Leaving it out is not clearing it.
+    await client.patch('/api/admin/members/patate').json({ accentColor: '#d4af5a' }).loginAs(admin)
+    assert.equal((await Member.findByOrFail('slug', 'patate')).twitchLogin, 'patate_tv')
+
+    const clear = await client.patch('/api/admin/members/patate').json({ twitchLogin: null }).loginAs(admin)
+    clear.assertStatus(200)
+    assert.isNull((await Member.findByOrFail('slug', 'patate')).twitchLogin)
+  })
+
+  test('refuses a Twitch login that is not one, such as a pasted URL', async ({ client }) => {
+    const admin = await seedAdmin()
+    await seedGroup()
+
+    for (const twitchLogin of ['https://twitch.tv/patate', 'a b', 'ab']) {
+      const response = await client.patch('/api/admin/members/patate').json({ twitchLogin }).loginAs(admin)
+      response.assertStatus(422)
+    }
+  })
+
   test('makes an account the main one, naming the member after it', async ({ client, assert }) => {
     const admin = await seedAdmin()
     const { member } = await seedGroup()

@@ -15,6 +15,8 @@ type PlayerBannerProps = {
   championId?: number
   staticData?: StaticData
   accent?: string
+  /** In a game right now: the name carries a live marker, the same one as the roster's dot. */
+  live?: boolean
   children?: ReactNode
 }
 
@@ -37,6 +39,7 @@ export function PlayerBanner({
   championId,
   staticData,
   accent = 'var(--color-accent)',
+  live = false,
   children,
 }: PlayerBannerProps) {
   const champion = championId ? staticData?.champions?.[String(championId)] : undefined
@@ -85,7 +88,15 @@ export function PlayerBanner({
         </div>
 
         <div className="min-w-0 flex-1">
-          <h1 className="display truncate text-[26px] font-semibold text-white">{name}</h1>
+          <div className="flex min-w-0 items-center gap-3">
+            <h1 className="display truncate text-[26px] font-semibold text-white">{name}</h1>
+            {live && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-loss/50 bg-loss/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-loss">
+                <span aria-hidden className="live-dot inline-block size-[7px] rounded-full bg-loss" />
+                Live
+              </span>
+            )}
+          </div>
           <p className="mt-1.5 truncate text-[14px] text-ink-warm">{subtitle}</p>
           {children}
         </div>

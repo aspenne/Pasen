@@ -24,6 +24,19 @@ test.group('Member API', (group) => {
     assert.equal(response.body().accounts[0].riotId, 'Patate#CCC')
   })
 
+  test('exposes the Twitch login, null for someone who does not stream', async ({ client, assert }) => {
+    const { member } = await seedGroup()
+
+    const quiet = await client.get('/api/members/patate')
+    assert.isNull(quiet.body().twitchLogin)
+
+    member.twitchLogin = 'patate_tv'
+    await member.save()
+
+    const streamer = await client.get('/api/members/patate')
+    assert.equal(streamer.body().twitchLogin, 'patate_tv')
+  })
+
   test('counts the champion pool against the synced roster, not a constant', async ({
     client,
     assert,

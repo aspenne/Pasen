@@ -38,6 +38,7 @@ export default class MembersController {
       displayName: member.displayName,
       avatarUrl: member.avatarUrl,
       accentColor: member.accentColor,
+      twitchLogin: member.twitchLogin,
       accounts: member.riotAccounts.map((account) => ({
         riotId: account.riotId,
         platform: account.platform,

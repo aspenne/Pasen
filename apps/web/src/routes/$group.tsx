@@ -100,7 +100,18 @@ function GroupLayout() {
             {isPending ? (
               <Skeleton className="h-4 w-24" />
             ) : (
-              <span className="text-[13px] text-ink">{data?.name ?? group}</span>
+              /*
+               * The group's own name leads back to its home, like the Today
+               * entry: the name is what people reach for to go "back".
+               */
+              <Link
+                to="/$group"
+                params={{ group }}
+                search={{ scope }}
+                className="tap inline-flex items-center text-[13px] text-ink hover:text-accent"
+              >
+                {data?.name ?? group}
+              </Link>
             )}
           </div>
 
@@ -210,7 +221,7 @@ function GroupLayout() {
             </aside>
 
             <aside className={`${RAIL} order-2 min-[1280px]:order-3`}>
-              <LiveRail games={live?.games ?? []} staticData={staticData} />
+              <LiveRail games={live?.games ?? []} staticData={staticData} group={group} scope={scope} />
               {week && <WeekBoards boards={week} group={group} scope={scope} />}
             </aside>
           </>

@@ -32,6 +32,8 @@ const newAccount = vine.compile(
 const memberPatch = vine.compile(
   vine.object({
     accentColor: vine.string().trim().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+    // Twitch logins are 4-25 letters, digits and underscores. Null clears it.
+    twitchLogin: vine.string().trim().regex(/^[a-zA-Z0-9_]{4,25}$/).nullable().optional(),
   })
 )
 
@@ -63,6 +65,7 @@ export default class AdminController {
         platform: account.platform,
         memberSlug: account.member.slug,
         displayName: account.member.displayName,
+        twitchLogin: account.member.twitchLogin,
         summonerLevel: account.summonerLevel,
         backfillState: account.backfillState,
         backfillError: account.backfillError,
@@ -164,6 +167,11 @@ export default class AdminController {
 
     member.merge({
       accentColor: payload.accentColor === undefined ? member.accentColor : payload.accentColor,
+      // Logins are case-insensitive on Twitch; lowercase is how it prints them in URLs.
+      twitchLogin:
+        payload.twitchLogin === undefined
+          ? member.twitchLogin
+          : (payload.twitchLogin?.toLowerCase() ?? null),
     })
     await member.save()
 
@@ -171,6 +179,7 @@ export default class AdminController {
       slug: member.slug,
       displayName: member.displayName,
       accentColor: member.accentColor,
+      twitchLogin: member.twitchLogin,
     })
   }
 
