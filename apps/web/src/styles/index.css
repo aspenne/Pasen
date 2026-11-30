@@ -418,8 +418,15 @@
   animation: pasen-pulse 2.2s infinite;
 }
 
+/* The same signal on a player's avatar while they are in a game. */
+.live-ring {
+  box-shadow: 0 0 0 0 rgb(255 62 41 / 0.55);
+  animation: pasen-pulse 2.2s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
+  .live-dot,
+  .live-ring {
     animation: none;
   }
 }
