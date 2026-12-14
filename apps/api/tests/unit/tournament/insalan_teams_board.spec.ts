@@ -114,4 +114,16 @@ test.group('teamsBoard', () => {
     )
     assert.equal(board.tournament.validatedTeams, 1)
   })
+
+  test("gives the next refresh: the scheduler's own, else an hour after the last read", ({
+    assert,
+  }) => {
+    const rows = [row(1, 'a#1', 'GOLD', 'I', 0)]
+    assert.equal(teamsBoard(rows, []).tournament.nextCheckAt, '2026-12-14T11:00:00.000Z')
+    assert.equal(
+      teamsBoard(rows, [], new Date('2026-12-14T10:20:00Z')).tournament.nextCheckAt,
+      '2026-12-14T10:20:00.000Z'
+    )
+    assert.isNull(teamsBoard([], []).tournament.nextCheckAt)
+  })
 })

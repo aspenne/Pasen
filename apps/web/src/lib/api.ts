@@ -766,6 +766,8 @@ export type InsalanTeamsBoard = {
     validatedTeams: number
     players: number
     checkedAt: string | null
+    /** When the ranks are next read; null before the first read. */
+    nextCheckAt: string | null
   }
   teams: {
     place: number | null

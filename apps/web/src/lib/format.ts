@@ -49,11 +49,17 @@ export function kda(kills: number, deaths: number, assists: number): string {
   return (((kills + assists) / Math.max(deaths, 1)) * 1).toFixed(2)
 }
 
-/** A player's page on dpm.lol, from their Riot ID. */
+/**
+ * A player's page on dpm.lol, from their Riot ID. Spaces around the # are
+ * dropped, as Riot drops them: "Capitano #AF77" is Capitano#AF77.
+ */
 export function dpmUrl(riotId: string | null): string | null {
   const at = riotId?.lastIndexOf('#') ?? -1
-  if (!riotId || at <= 0 || at === riotId.length - 1) return null
-  return `https://dpm.lol/${encodeURIComponent(riotId.slice(0, at))}-${encodeURIComponent(riotId.slice(at + 1))}`
+  if (!riotId || at === -1) return null
+  const name = riotId.slice(0, at).trim()
+  const tag = riotId.slice(at + 1).trim()
+  if (!name || !tag) return null
+  return `https://dpm.lol/${encodeURIComponent(name)}-${encodeURIComponent(tag)}`
 }
 
 /** 24312 as 24.3k: damage and gold read in thousands. */

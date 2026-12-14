@@ -1,13 +1,13 @@
 import { Link, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { QueueScope } from '@pasen/shared'
 
 import { StatTile } from '@/components/StatTile'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type InsalanPlayer, type InsalanTeamsBoard } from '@/lib/api'
-import { rankLabel, tierColor, tierCrest, timeAgo } from '@/lib/format'
-import { playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
+import { dpmUrl, rankLabel, tierColor, tierCrest, timeAgo } from '@/lib/format'
+import { countdownClock, playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
 import { pointsLabel } from '@/lib/ladder'
 import { tierOfPoints } from '@/lib/les'
 
@@ -25,7 +25,14 @@ export function InsalanTeamsPage({ group }: { group: string }) {
   const { data: board, isPending, isError } = useQuery({
     queryKey: ['insalan-teams', group],
     queryFn: () => api.insalanTeams(group),
-    refetchInterval: 10 * 60_000,
+    // Fetch again just after the worker's next pass, and every half-minute
+    // while that pass runs, so the countdown never sits on "updating".
+    refetchInterval: (query) => {
+      const next = query.state.data?.tournament.nextCheckAt
+      if (!next) return 10 * 60_000
+      const left = Date.parse(next) - Date.now()
+      return left > 0 ? Math.min(left + 45_000, 10 * 60_000) : 30_000
+    },
   })
 
   if (isPending) return <Skeleton className="h-[520px]" />
@@ -59,14 +66,17 @@ export function InsalanTeamsPage({ group }: { group: string }) {
             {tournament.checkedAt ? `Ranks read ${timeAgo(tournament.checkedAt)}.` : 'Ranks not read yet.'}
           </p>
         </div>
-        <a
-          href={tournament.page}
-          target="_blank"
-          rel="noreferrer"
-          className="tap text-[12.5px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
-        >
-          insalan.fr teams ↗
-        </a>
+        <div className="flex flex-col items-end gap-2">
+          {tournament.nextCheckAt && <NextRefresh at={tournament.nextCheckAt} />}
+          <a
+            href={tournament.page}
+            target="_blank"
+            rel="noreferrer"
+            className="tap text-[12.5px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            insalan.fr teams ↗
+          </a>
+        </div>
       </header>
 
       {teams.length === 0 ? (
@@ -140,6 +150,25 @@ export function InsalanTeamsPage({ group }: { group: string }) {
   )
 }
 
+/** Time to the worker's next pass over insalan.fr and Riot, ticking every second. */
+function NextRefresh({ at }: { at: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const clock = countdownClock(at, now)
+
+  return (
+    <div className="text-right" aria-live="off">
+      <div className="text-[10px] uppercase tracking-[0.13em] text-ink-dim">Next update</div>
+      <div className="display tnum text-[24px] font-semibold leading-none text-accent">
+        {clock ?? <span className="text-[15px] text-ink-muted">Updating…</span>}
+      </div>
+    </div>
+  )
+}
+
 function PointsValue({ points }: { points: number }) {
   return <span style={{ color: tierColor(tierOfPoints(points)) }}>{pointsLabel(points)}</span>
 }
@@ -208,17 +237,31 @@ function PlayerRow({
 }) {
   const crest = tierCrest(player.tier)
   const record = recordLabel(player)
-  const name = player.memberSlug ? (
+  // The name opens the player's dpm.lol page; a member also gets their Pasen profile.
+  const dpm = dpmUrl(player.riotId)
+  const name = dpm ? (
+    <a
+      href={dpm}
+      target="_blank"
+      rel="noreferrer"
+      title={`${player.riotId} on dpm.lol`}
+      className="underline-offset-4 hover:text-accent hover:underline"
+    >
+      {player.riotId}
+    </a>
+  ) : (
+    player.riotId
+  )
+  const profile = player.memberSlug && (
     <Link
       to="/$group/players/$member"
       params={{ group, member: player.memberSlug }}
       search={{ scope }}
-      className="hover:text-accent"
+      aria-label={`${player.riotId} on Pasen`}
+      className="ml-1.5 rounded-[3px] border border-line px-1 align-middle text-[9.5px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:border-accent hover:text-accent"
     >
-      {player.riotId}
+      Pasen
     </Link>
-  ) : (
-    player.riotId
   )
 
   return (
@@ -234,6 +277,7 @@ function PlayerRow({
       <div className="min-w-[9rem] flex-1">
         <div className="truncate text-[14px] font-medium text-ink">
           {name}
+          {profile}
           {player.isCaptain && (
             <span className="ml-1.5 text-[11px] text-accent" title="Captain">
               ★

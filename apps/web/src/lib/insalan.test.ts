@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { InsalanPlayer, InsalanTeamsBoard } from '@/lib/api'
-import { playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
+import { countdownClock, playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
 
 const player = (riotId: string, points: number | null, extra: Partial<InsalanPlayer> = {}): InsalanPlayer => ({
   riotId,
@@ -42,5 +42,21 @@ describe('labels', () => {
   it('gives the win rate and games, or nothing without a record', () => {
     expect(recordLabel({ wins: 29, losses: 21 })).toBe('58% · 50 games')
     expect(recordLabel({ wins: null, losses: null })).toBeNull()
+  })
+})
+
+describe('countdownClock', () => {
+  const next = '2026-12-14T13:00:00.000Z'
+  const at = (iso: string) => Date.parse(iso)
+
+  it('counts down in minutes and seconds, with hours past an hour', () => {
+    expect(countdownClock(next, at('2026-12-14T12:12:55.000Z'))).toBe('47:05')
+    expect(countdownClock(next, at('2026-12-14T12:59:59.400Z'))).toBe('0:01')
+    expect(countdownClock(next, at('2026-12-14T11:57:51.000Z'))).toBe('1:02:09')
+  })
+
+  it('stops once the refresh is due', () => {
+    expect(countdownClock(next, at('2026-12-14T13:00:00.000Z'))).toBeNull()
+    expect(countdownClock(next, at('2026-12-14T13:05:00.000Z'))).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import { ladderPoints } from '@pasen/shared'
 
 import type { LanEntrantRole, LanEntrantStatus } from '#models/lan_entrant'
-import { INSALAN_TOURNAMENT, riotIdKey } from '#tournament/insalan_roster'
+import { INSALAN_SYNC_EVERY_MS, INSALAN_TOURNAMENT, riotIdKey } from '#tournament/insalan_roster'
 
 /** What the board needs from a stored entrant. */
 export type EntrantRow = {
@@ -67,11 +67,20 @@ export type TeamsBoard = {
     players: number
     /** When the ranks were last read, or null before the first sync. */
     checkedAt: string | null
+    /**
+     * When the worker next reads the ranks: its scheduler's own next run when
+     * known, else an interval after the last read. Null before the first read.
+     */
+    nextCheckAt: string | null
   }
   teams: TeamsBoardTeam[]
 }
 
-export function teamsBoard(rows: EntrantRow[], members: MemberAccount[]): TeamsBoard {
+export function teamsBoard(
+  rows: EntrantRow[],
+  members: MemberAccount[],
+  scheduledNext: Date | null = null
+): TeamsBoard {
   const memberByPuuid = new Map(members.map((m) => [m.puuid, m.memberSlug]))
   const memberByRiotId = new Map(
     members.map((m) => [riotIdKey(m.gameName, m.tagLine), m.memberSlug])
@@ -143,6 +152,9 @@ export function teamsBoard(rows: EntrantRow[], members: MemberAccount[]): TeamsB
   }))
 
   const checked = rows.map((row) => row.rankCheckedAt?.getTime() ?? 0).filter((t) => t > 0)
+  const lastChecked = checked.length ? Math.max(...checked) : null
+  const next =
+    scheduledNext ?? (lastChecked === null ? null : new Date(lastChecked + INSALAN_SYNC_EVERY_MS))
   return {
     tournament: {
       name: 'INSALAN',
@@ -150,7 +162,8 @@ export function teamsBoard(rows: EntrantRow[], members: MemberAccount[]): TeamsB
       teams: placed.length,
       validatedTeams: placed.filter((team) => team.validated).length,
       players: rows.length,
-      checkedAt: checked.length ? new Date(Math.max(...checked)).toISOString() : null,
+      checkedAt: lastChecked === null ? null : new Date(lastChecked).toISOString(),
+      nextCheckAt: next?.toISOString() ?? null,
     },
     teams: placed,
   }
