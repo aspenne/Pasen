@@ -40,3 +40,17 @@ export function playersLadder(teams: Team[]): RankedPlayer[] {
     .sort((a, b) => (b.player.points ?? -1) - (a.player.points ?? -1) || a.index - b.index)
     .map(({ player }) => player)
 }
+
+/**
+ * Time left until the next refresh, as a clock: "47:05", or "1:02:09" past an
+ * hour. Null once it is due, when the page says the update is on its way.
+ */
+export function countdownClock(nextIso: string, now: number = Date.now()): string | null {
+  const left = Math.ceil((Date.parse(nextIso) - now) / 1000)
+  if (!(left > 0)) return null
+  const hours = Math.floor(left / 3600)
+  const minutes = Math.floor((left % 3600) / 60)
+  const seconds = left % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`
+}

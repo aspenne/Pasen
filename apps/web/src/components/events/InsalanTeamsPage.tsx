@@ -1,13 +1,13 @@
 import { Link, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { QueueScope } from '@pasen/shared'
 
 import { StatTile } from '@/components/StatTile'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type InsalanPlayer, type InsalanTeamsBoard } from '@/lib/api'
 import { rankLabel, tierColor, tierCrest, timeAgo } from '@/lib/format'
-import { playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
+import { countdownClock, playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
 import { pointsLabel } from '@/lib/ladder'
 import { tierOfPoints } from '@/lib/les'
 
@@ -25,7 +25,14 @@ export function InsalanTeamsPage({ group }: { group: string }) {
   const { data: board, isPending, isError } = useQuery({
     queryKey: ['insalan-teams', group],
     queryFn: () => api.insalanTeams(group),
-    refetchInterval: 10 * 60_000,
+    // Fetch again just after the worker's next pass, and every half-minute
+    // while that pass runs, so the countdown never sits on "updating".
+    refetchInterval: (query) => {
+      const next = query.state.data?.tournament.nextCheckAt
+      if (!next) return 10 * 60_000
+      const left = Date.parse(next) - Date.now()
+      return left > 0 ? Math.min(left + 45_000, 10 * 60_000) : 30_000
+    },
   })
 
   if (isPending) return <Skeleton className="h-[520px]" />
@@ -59,14 +66,17 @@ export function InsalanTeamsPage({ group }: { group: string }) {
             {tournament.checkedAt ? `Ranks read ${timeAgo(tournament.checkedAt)}.` : 'Ranks not read yet.'}
           </p>
         </div>
-        <a
-          href={tournament.page}
-          target="_blank"
-          rel="noreferrer"
-          className="tap text-[12.5px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
-        >
-          insalan.fr teams ↗
-        </a>
+        <div className="flex flex-col items-end gap-2">
+          {tournament.nextCheckAt && <NextRefresh at={tournament.nextCheckAt} />}
+          <a
+            href={tournament.page}
+            target="_blank"
+            rel="noreferrer"
+            className="tap text-[12.5px] text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            insalan.fr teams ↗
+          </a>
+        </div>
       </header>
 
       {teams.length === 0 ? (
@@ -136,6 +146,25 @@ export function InsalanTeamsPage({ group }: { group: string }) {
           )}
         </>
       )}
+    </div>
+  )
+}
+
+/** Time to the worker's next pass over insalan.fr and Riot, ticking every second. */
+function NextRefresh({ at }: { at: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const clock = countdownClock(at, now)
+
+  return (
+    <div className="text-right" aria-live="off">
+      <div className="text-[10px] uppercase tracking-[0.13em] text-ink-dim">Next update</div>
+      <div className="display tnum text-[24px] font-semibold leading-none text-accent">
+        {clock ?? <span className="text-[15px] text-ink-muted">Updating…</span>}
+      </div>
     </div>
   )
 }

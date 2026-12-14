@@ -3,6 +3,7 @@ import logger from '@adonisjs/core/services/logger'
 
 import { JOBS } from '#queues/jobs'
 import { connectionOptions, queue, QUEUE_NAMES } from '#queues/main'
+import { INSALAN_SYNC_EVERY_MS } from '#tournament/insalan_roster'
 import {
   processBackfillStep,
   processLive,
@@ -28,9 +29,8 @@ const SCHEDULE = [
   { queue: 'backfill', name: JOBS.backfillStep, every: 60_000 },
   { queue: 'backfill', name: JOBS.staticSync, every: 86_400_000 },
   { queue: 'backfill', name: JOBS.riotIdRefresh, every: 86_400_000 },
-  // A couple of hundred players at two calls each the first time, one after:
-  // every three hours keeps the ranks fresh enough for a LAN months away.
-  { queue: 'backfill', name: JOBS.insalanSync, every: 10_800_000 },
+  // INSALAN's teams and their ranks, hourly: one league call per player.
+  { queue: 'backfill', name: JOBS.insalanSync, every: INSALAN_SYNC_EVERY_MS },
 ] as const
 
 const HANDLERS: Record<string, (job: any) => Promise<void>> = {
