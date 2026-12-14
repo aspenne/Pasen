@@ -10,6 +10,7 @@ describe('groupNav', () => {
       'Customs',
       'Fearless',
       'LES',
+      'INSALAN',
       'Sign in',
     ])
     expect(groupNav({ authenticated: false, admin: false }).at(-1)).toMatchObject({ to: '/account' })

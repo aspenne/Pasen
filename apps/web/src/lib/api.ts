@@ -706,9 +706,9 @@ export type RouletteCard = {
 
 type LesRank = { tier: string | null; rank: string | null; leaguePoints: number }
 
-/** Road to LES: Solo/Duo LP won per account since the 1st of October. */
+/** Road to a LAN (LES, INSALAN): Solo/Duo LP won per account since the event's start. */
 export type LesBoard = {
-  event: { name: string; startsAt: string; endsAt: string; finished: boolean }
+  event: { key: string; name: string; startsAt: string; endsAt: string; finished: boolean }
   totals: { lpGained: number; games: number; activeAccounts: number; accounts: number }
   entries: {
     memberSlug: string
@@ -722,17 +722,24 @@ export type LesBoard = {
     wins: number
     losses: number
     since: string | null
-    team: 'honest' | 'hungry' | null
+    team: string | null
   }[]
   teams: {
-    key: 'honest' | 'hungry'
+    key: string
     name: string
     lpGained: number
     games: number
     activeAccounts: number
     accounts: number
+    /** Each member once, at their best account's current rank, on the ladder scale. */
+    averagePoints: number | null
+    rankedMembers: number
+    members: number
   }[]
 }
+
+/** The LANs the site follows, as the API names them. */
+export type LanEventKey = 'les' | 'insalan'
 
 /** A draft as everyone sees it, polled every second. */
 export type DraftView = {
@@ -839,7 +846,7 @@ export const api = {
   adminUndoDraft: (id: number) => apiFetch<DraftView>(`/api/admin/drafts/${id}/undo`, { method: 'POST' }),
   freeDraftSeat: (id: number, side: 'blue' | 'red') =>
     apiFetch<void>(`/api/admin/drafts/${id}/seats/${side}`, { method: 'DELETE' }),
-  les: (slug: string) => apiFetch<LesBoard>(`/api/groups/${slug}/events/les`),
+  lanEvent: (slug: string, event: LanEventKey) => apiFetch<LesBoard>(`/api/groups/${slug}/events/${event}`),
   roulette: (slug: string) => apiFetch<RouletteView>(`/api/groups/${slug}/roulette`),
   rouletteCards: (slug: string) =>
     apiFetch<{ cards: Record<string, RouletteCard> }>(`/api/groups/${slug}/roulette/cards`),

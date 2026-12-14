@@ -32,12 +32,13 @@ export function Tile({
   )
 }
 
-/** The LAN countdown and the two teams' score, until the LAN. */
+/** A LAN's countdown and its teams' score, until the LAN. */
 export function LesTile({ board, group, scope }: { board: LesBoard; group: string; scope: QueueScope }) {
+  const to = board.event.key === 'insalan' ? '/$group/insalan' : '/$group/les'
   const leader = board.entries.find((entry) => entry.games > 0)
   return (
     <Tile span={2} title={`Road to ${board.event.name}`} aside={countdownLabel(board.event.endsAt)}>
-      <Link to="/$group/les" params={{ group }} search={{ scope }} className="block space-y-1 hover:opacity-90">
+      <Link to={to} params={{ group }} search={{ scope }} className="block space-y-1 hover:opacity-90">
         {board.teams.map((team) => (
           <div key={team.key} className="flex items-baseline justify-between gap-3 text-[14px]">
             <span className="truncate text-ink">{team.name}</span>

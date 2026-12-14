@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { LesBoard } from '@/lib/api'
-import { countdownLabel, entriesFor, sinceLabel, summarise } from '@/lib/les'
+import { countdownLabel, entriesFor, sinceLabel, summarise, tierOfPoints } from '@/lib/les'
 
 // 13 Nov 2026, 00:00 in Paris.
 const END = '2026-11-12T23:00:00.000Z'
@@ -42,5 +42,13 @@ describe('entriesFor', () => {
 describe('summarise', () => {
   it('adds up what the shown accounts did', () => {
     expect(summarise(entriesFor(entries, 'teams'))).toEqual({ lpGained: 280, games: 14, activeAccounts: 2, accounts: 3 })
+  })
+})
+
+describe('tierOfPoints', () => {
+  it('reads a ladder point back as its tier', () => {
+    expect(tierOfPoints(0)).toBe('IRON')
+    expect(tierOfPoints(2650)).toBe('DIAMOND')
+    expect(tierOfPoints(3400)).toBe('MASTER')
   })
 })

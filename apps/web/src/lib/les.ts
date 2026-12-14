@@ -22,8 +22,8 @@ export function sinceLabel(since: string): string {
 
 type Entry = LesBoard['entries'][number]
 
-/** Who the standings show: both LAN teams (the default), one of them, or the whole group. */
-export type LesFilter = 'teams' | 'honest' | 'hungry' | 'everyone'
+/** Who the standings show: every LAN team (the default), one team by its key, or the whole group. */
+export type LesFilter = 'teams' | 'everyone' | (string & {})
 
 export function entriesFor(entries: Entry[], filter: LesFilter): Entry[] {
   if (filter === 'everyone') return entries
@@ -39,4 +39,10 @@ export function summarise(entries: Entry[]) {
     activeAccounts: entries.filter((e) => e.games > 0).length,
     accounts: entries.length,
   }
+}
+
+/** A point on the ladder scale as its tier, for colouring: 2850 is "MASTER". */
+export function tierOfPoints(points: number): string {
+  const tiers = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND']
+  return points >= tiers.length * 400 ? 'MASTER' : tiers[Math.floor(Math.max(0, points) / 400)]
 }

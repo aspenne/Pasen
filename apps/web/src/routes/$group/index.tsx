@@ -110,8 +110,12 @@ function Dashboard() {
     queryFn: () => api.fearless(group),
     refetchInterval: 60_000,
   })
-  // Same key as the LES page.
-  const { data: les } = useQuery({ queryKey: ['les', group], queryFn: () => api.les(group) })
+  // Same keys as the LAN pages.
+  const { data: les } = useQuery({ queryKey: ['lan-event', group, 'les'], queryFn: () => api.lanEvent(group, 'les') })
+  const { data: insalan } = useQuery({
+    queryKey: ['lan-event', group, 'insalan'],
+    queryFn: () => api.lanEvent(group, 'insalan'),
+  })
 
   const nameOf = (slug: string) =>
     overview?.members.find((member) => member.slug === slug)?.displayName ?? slug
@@ -159,6 +163,7 @@ function Dashboard() {
           />
 
           {les && !les.event.finished && <LesTile board={les} group={group} scope={scope} />}
+          {insalan && !insalan.event.finished && <LesTile board={insalan} group={group} scope={scope} />}
           <FearlessTile board={fearless} lastCustom={lastCustom} group={group} scope={scope} />
 
           <KpiTile
