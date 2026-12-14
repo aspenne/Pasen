@@ -7,6 +7,8 @@ import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import testUtils from '@adonisjs/core/services/test_utils'
 
+import { closeQueues } from '#queues/main'
+
 /**
  * This file is imported by the "bin/test.ts" entrypoint file
  */
@@ -43,7 +45,14 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
      */
     () => testUtils.db().migrate(),
   ],
-  teardown: [],
+  teardown: [
+    /**
+     * BullMQ queues own their Redis connections, outside the AdonisJS Redis
+     * provider that app.terminate() closes. Tests that enqueue a job open one,
+     * and an open socket keeps Node, and so the runner, alive after the summary.
+     */
+    () => closeQueues(),
+  ],
 }
 
 /**

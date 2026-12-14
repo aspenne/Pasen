@@ -37,6 +37,29 @@ const SPELLS = {
   },
 }
 
+// One style holding one rune: the import flattens both into static_runes.
+const RUNES = [
+  {
+    id: 8000,
+    key: 'Precision',
+    name: 'Precision',
+    icon: 'perk-images/Styles/7201_Precision.png',
+    slots: [
+      {
+        runes: [
+          {
+            id: 8005,
+            key: 'PressTheAttack',
+            name: 'Press the Attack',
+            icon: 'perk-images/Styles/Precision/PressTheAttack/PressTheAttack.png',
+            longDesc: 'Hitting an enemy champion 3 times deals bonus damage.',
+          },
+        ],
+      },
+    ],
+  },
+]
+
 const QUEUES = [
   { queueId: 420, map: "Summoner's Rift", description: '5v5 Ranked Solo', notes: null },
 ]
@@ -56,7 +79,9 @@ function stubFetch(versions = VERSIONS) {
           ? ITEMS
           : target.includes('summoner.json')
             ? SPELLS
-            : QUEUES
+            : target.includes('runesReforged.json')
+              ? RUNES
+              : QUEUES
 
     return new Response(JSON.stringify(body), {
       headers: { 'content-type': 'application/json' },
@@ -77,6 +102,7 @@ test.group('DDragonService', (group) => {
     assert.isFalse(result.skipped)
     assert.equal(result.champions, 1)
     assert.equal(result.queues, 1)
+    assert.equal(result.runes, 2, 'the style and the rune inside it')
 
     const aatrox = await StaticChampion.find(266)
     assert.equal(aatrox?.slug, 'Aatrox')
