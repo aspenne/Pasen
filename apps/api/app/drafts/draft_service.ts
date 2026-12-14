@@ -176,6 +176,9 @@ export class DraftService {
       if (lostRace(error)) throw new DraftError(409, 'A new draft has already started.')
       throw error
     }
+    // The actions loaded above still hold the one just deleted; view() would
+    // otherwise hand it straight back to the client.
+    await draft.load('actions')
   }
 
   async #record(
