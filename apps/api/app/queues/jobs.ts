@@ -23,6 +23,8 @@ export const JOBS = {
   puuidRekey: 'recent:puuid-rekey',
   /** Re-read every account's Riot ID, following renames. */
   riotIdRefresh: 'backfill:riot-id-refresh',
+  /** Re-read INSALAN's team list and every listed player's Solo/Duo rank. */
+  insalanSync: 'backfill:insalan-sync',
 } as const
 
 export type RecentSyncAccountPayload = { riotAccountId: number }

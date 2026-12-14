@@ -42,7 +42,8 @@
     "#fearless/*": "./app/fearless/*.js",
     "#roulette/*": "./app/roulette/*.js",
     "#les/*": "./app/les/*.js",
-    "#drafts/*": "./app/drafts/*.js"
+    "#drafts/*": "./app/drafts/*.js",
+    "#tournament/*": "./app/tournament/*.js"
   },
   "devDependencies": {
     "@adonisjs/assembler": "^7.8.2",

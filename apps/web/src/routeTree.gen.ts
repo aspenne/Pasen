@@ -22,6 +22,8 @@ import { Route as GroupLesRouteImport } from './routes/$group/les'
 import { Route as GroupRouletteRouteImport } from './routes/$group/roulette'
 import { Route as GroupCustomsIndexRouteImport } from './routes/$group/customs/index'
 import { Route as GroupCustomsIdRouteImport } from './routes/$group/customs/$id'
+import { Route as GroupInsalanIndexRouteImport } from './routes/$group/insalan/index'
+import { Route as GroupInsalanTeamsRouteImport } from './routes/$group/insalan/teams'
 import { Route as GroupPlayersMemberRouteImport } from './routes/$group/players/$member'
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +91,16 @@ const GroupCustomsIdRoute = GroupCustomsIdRouteImport.update({
   path: '/customs/$id',
   getParentRoute: () => GroupRoute,
 } as any)
+const GroupInsalanIndexRoute = GroupInsalanIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => GroupInsalanRoute,
+} as any)
+const GroupInsalanTeamsRoute = GroupInsalanTeamsRouteImport.update({
+  id: '/teams',
+  path: '/teams',
+  getParentRoute: () => GroupInsalanRoute,
+} as any)
 const GroupPlayersMemberRoute = GroupPlayersMemberRouteImport.update({
   id: '/players/$member',
   path: '/players/$member',
@@ -102,14 +114,16 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/$group/draft': typeof GroupDraftRoute
   '/$group/fearless': typeof GroupFearlessRoute
-  '/$group/insalan': typeof GroupInsalanRoute
+  '/$group/insalan': typeof GroupInsalanRouteWithChildren
   '/$group/insights': typeof GroupInsightsRoute
   '/$group/les': typeof GroupLesRoute
   '/$group/roulette': typeof GroupRouletteRoute
   '/$group/': typeof GroupIndexRoute
   '/$group/customs/$id': typeof GroupCustomsIdRoute
+  '/$group/insalan/teams': typeof GroupInsalanTeamsRoute
   '/$group/players/$member': typeof GroupPlayersMemberRoute
   '/$group/customs/': typeof GroupCustomsIndexRoute
+  '/$group/insalan/': typeof GroupInsalanIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -117,14 +131,15 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/$group/draft': typeof GroupDraftRoute
   '/$group/fearless': typeof GroupFearlessRoute
-  '/$group/insalan': typeof GroupInsalanRoute
   '/$group/insights': typeof GroupInsightsRoute
   '/$group/les': typeof GroupLesRoute
   '/$group/roulette': typeof GroupRouletteRoute
   '/$group': typeof GroupIndexRoute
   '/$group/customs/$id': typeof GroupCustomsIdRoute
+  '/$group/insalan/teams': typeof GroupInsalanTeamsRoute
   '/$group/players/$member': typeof GroupPlayersMemberRoute
   '/$group/customs': typeof GroupCustomsIndexRoute
+  '/$group/insalan': typeof GroupInsalanIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,14 +149,16 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/$group/draft': typeof GroupDraftRoute
   '/$group/fearless': typeof GroupFearlessRoute
-  '/$group/insalan': typeof GroupInsalanRoute
+  '/$group/insalan': typeof GroupInsalanRouteWithChildren
   '/$group/insights': typeof GroupInsightsRoute
   '/$group/les': typeof GroupLesRoute
   '/$group/roulette': typeof GroupRouletteRoute
   '/$group/': typeof GroupIndexRoute
   '/$group/customs/$id': typeof GroupCustomsIdRoute
+  '/$group/insalan/teams': typeof GroupInsalanTeamsRoute
   '/$group/players/$member': typeof GroupPlayersMemberRoute
   '/$group/customs/': typeof GroupCustomsIndexRoute
+  '/$group/insalan/': typeof GroupInsalanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -158,8 +175,10 @@ export interface FileRouteTypes {
     | '/$group/roulette'
     | '/$group/'
     | '/$group/customs/$id'
+    | '/$group/insalan/teams'
     | '/$group/players/$member'
     | '/$group/customs/'
+    | '/$group/insalan/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -167,14 +186,15 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$group/draft'
     | '/$group/fearless'
-    | '/$group/insalan'
     | '/$group/insights'
     | '/$group/les'
     | '/$group/roulette'
     | '/$group'
     | '/$group/customs/$id'
+    | '/$group/insalan/teams'
     | '/$group/players/$member'
     | '/$group/customs'
+    | '/$group/insalan'
   id:
     | '__root__'
     | '/'
@@ -189,8 +209,10 @@ export interface FileRouteTypes {
     | '/$group/roulette'
     | '/$group/'
     | '/$group/customs/$id'
+    | '/$group/insalan/teams'
     | '/$group/players/$member'
     | '/$group/customs/'
+    | '/$group/insalan/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -293,6 +315,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GroupCustomsIdRouteImport
       parentRoute: typeof GroupRoute
     }
+    '/$group/insalan/': {
+      id: '/$group/insalan/'
+      path: '/'
+      fullPath: '/$group/insalan/'
+      preLoaderRoute: typeof GroupInsalanIndexRouteImport
+      parentRoute: typeof GroupInsalanRoute
+    }
+    '/$group/insalan/teams': {
+      id: '/$group/insalan/teams'
+      path: '/teams'
+      fullPath: '/$group/insalan/teams'
+      preLoaderRoute: typeof GroupInsalanTeamsRouteImport
+      parentRoute: typeof GroupInsalanRoute
+    }
     '/$group/players/$member': {
       id: '/$group/players/$member'
       path: '/players/$member'
@@ -303,10 +339,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface GroupInsalanRouteChildren {
+  GroupInsalanTeamsRoute: typeof GroupInsalanTeamsRoute
+  GroupInsalanIndexRoute: typeof GroupInsalanIndexRoute
+}
+
+const GroupInsalanRouteChildren: GroupInsalanRouteChildren = {
+  GroupInsalanTeamsRoute: GroupInsalanTeamsRoute,
+  GroupInsalanIndexRoute: GroupInsalanIndexRoute,
+}
+
+const GroupInsalanRouteWithChildren = GroupInsalanRoute._addFileChildren(
+  GroupInsalanRouteChildren,
+)
+
 interface GroupRouteChildren {
   GroupDraftRoute: typeof GroupDraftRoute
   GroupFearlessRoute: typeof GroupFearlessRoute
-  GroupInsalanRoute: typeof GroupInsalanRoute
+  GroupInsalanRoute: typeof GroupInsalanRouteWithChildren
   GroupInsightsRoute: typeof GroupInsightsRoute
   GroupLesRoute: typeof GroupLesRoute
   GroupRouletteRoute: typeof GroupRouletteRoute
@@ -319,7 +369,7 @@ interface GroupRouteChildren {
 const GroupRouteChildren: GroupRouteChildren = {
   GroupDraftRoute: GroupDraftRoute,
   GroupFearlessRoute: GroupFearlessRoute,
-  GroupInsalanRoute: GroupInsalanRoute,
+  GroupInsalanRoute: GroupInsalanRouteWithChildren,
   GroupInsightsRoute: GroupInsightsRoute,
   GroupLesRoute: GroupLesRoute,
   GroupRouletteRoute: GroupRouletteRoute,

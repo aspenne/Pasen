@@ -12,6 +12,7 @@ import {
   processStaticSync,
   processPuuidRekey,
   processRiotIdRefresh,
+  processInsalanSync,
 } from '#queues/processors'
 
 /**
@@ -27,6 +28,9 @@ const SCHEDULE = [
   { queue: 'backfill', name: JOBS.backfillStep, every: 60_000 },
   { queue: 'backfill', name: JOBS.staticSync, every: 86_400_000 },
   { queue: 'backfill', name: JOBS.riotIdRefresh, every: 86_400_000 },
+  // A couple of hundred players at two calls each the first time, one after:
+  // every three hours keeps the ranks fresh enough for a LAN months away.
+  { queue: 'backfill', name: JOBS.insalanSync, every: 10_800_000 },
 ] as const
 
 const HANDLERS: Record<string, (job: any) => Promise<void>> = {
@@ -38,6 +42,7 @@ const HANDLERS: Record<string, (job: any) => Promise<void>> = {
   [JOBS.staticSync]: processStaticSync,
   [JOBS.puuidRekey]: processPuuidRekey,
   [JOBS.riotIdRefresh]: processRiotIdRefresh,
+  [JOBS.insalanSync]: processInsalanSync,
 }
 
 export async function startWorkers(): Promise<Worker[]> {
