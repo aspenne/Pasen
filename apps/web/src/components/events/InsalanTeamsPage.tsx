@@ -6,7 +6,7 @@ import type { QueueScope } from '@pasen/shared'
 import { StatTile } from '@/components/StatTile'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type InsalanPlayer, type InsalanTeamsBoard } from '@/lib/api'
-import { rankLabel, tierColor, tierCrest, timeAgo } from '@/lib/format'
+import { dpmUrl, rankLabel, tierColor, tierCrest, timeAgo } from '@/lib/format'
 import { countdownClock, playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
 import { pointsLabel } from '@/lib/ladder'
 import { tierOfPoints } from '@/lib/les'
@@ -237,17 +237,31 @@ function PlayerRow({
 }) {
   const crest = tierCrest(player.tier)
   const record = recordLabel(player)
-  const name = player.memberSlug ? (
+  // The name opens the player's dpm.lol page; a member also gets their Pasen profile.
+  const dpm = dpmUrl(player.riotId)
+  const name = dpm ? (
+    <a
+      href={dpm}
+      target="_blank"
+      rel="noreferrer"
+      title={`${player.riotId} on dpm.lol`}
+      className="underline-offset-4 hover:text-accent hover:underline"
+    >
+      {player.riotId}
+    </a>
+  ) : (
+    player.riotId
+  )
+  const profile = player.memberSlug && (
     <Link
       to="/$group/players/$member"
       params={{ group, member: player.memberSlug }}
       search={{ scope }}
-      className="hover:text-accent"
+      aria-label={`${player.riotId} on Pasen`}
+      className="ml-1.5 rounded-[3px] border border-line px-1 align-middle text-[9.5px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:border-accent hover:text-accent"
     >
-      {player.riotId}
+      Pasen
     </Link>
-  ) : (
-    player.riotId
   )
 
   return (
@@ -263,6 +277,7 @@ function PlayerRow({
       <div className="min-w-[9rem] flex-1">
         <div className="truncate text-[14px] font-medium text-ink">
           {name}
+          {profile}
           {player.isCaptain && (
             <span className="ml-1.5 text-[11px] text-accent" title="Captain">
               ★

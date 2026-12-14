@@ -85,9 +85,16 @@ describe('dpmUrl', () => {
     expect(dpmUrl('Hide on bush#KR1')).toBe('https://dpm.lol/Hide%20on%20bush-KR1')
   })
 
+  it('drops the spaces typed around the #', () => {
+    expect(dpmUrl('Capitano #AF77')).toBe('https://dpm.lol/Capitano-AF77')
+    expect(dpmUrl('Rεsh # 4796')).toBe('https://dpm.lol/R%CE%B5sh-4796')
+  })
+
   it('has none without a full Riot ID', () => {
     expect(dpmUrl(null)).toBeNull()
     expect(dpmUrl('NoTag')).toBeNull()
+    expect(dpmUrl(' #EUW')).toBeNull()
+    expect(dpmUrl('Name# ')).toBeNull()
   })
 })
 
