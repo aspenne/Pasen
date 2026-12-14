@@ -115,7 +115,7 @@ test.group('teamsBoard', () => {
     assert.equal(board.tournament.validatedTeams, 1)
   })
 
-  test('gives the next refresh: the scheduler\'s own, else an hour after the last read', ({
+  test("gives the next refresh: the scheduler's own, else an hour after the last read", ({
     assert,
   }) => {
     const rows = [row(1, 'a#1', 'GOLD', 'I', 0)]

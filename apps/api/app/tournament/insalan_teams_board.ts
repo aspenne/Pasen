@@ -153,7 +153,8 @@ export function teamsBoard(
 
   const checked = rows.map((row) => row.rankCheckedAt?.getTime() ?? 0).filter((t) => t > 0)
   const lastChecked = checked.length ? Math.max(...checked) : null
-  const next = scheduledNext ?? (lastChecked === null ? null : new Date(lastChecked + INSALAN_SYNC_EVERY_MS))
+  const next =
+    scheduledNext ?? (lastChecked === null ? null : new Date(lastChecked + INSALAN_SYNC_EVERY_MS))
   return {
     tournament: {
       name: 'INSALAN',
