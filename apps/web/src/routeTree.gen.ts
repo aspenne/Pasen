@@ -15,6 +15,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as GroupIndexRouteImport } from './routes/$group/index'
 import { Route as GroupDraftRouteImport } from './routes/$group/draft'
 import { Route as GroupFearlessRouteImport } from './routes/$group/fearless'
+import { Route as GroupInsalanRouteImport } from './routes/$group/insalan'
 import { Route as GroupInsightsRouteImport } from './routes/$group/insights'
 import { Route as GroupLesRouteImport } from './routes/$group/les'
 import { Route as GroupRouletteRouteImport } from './routes/$group/roulette'
@@ -50,6 +51,11 @@ const GroupDraftRoute = GroupDraftRouteImport.update({
 const GroupFearlessRoute = GroupFearlessRouteImport.update({
   id: '/fearless',
   path: '/fearless',
+  getParentRoute: () => GroupRoute,
+} as any)
+const GroupInsalanRoute = GroupInsalanRouteImport.update({
+  id: '/insalan',
+  path: '/insalan',
   getParentRoute: () => GroupRoute,
 } as any)
 const GroupInsightsRoute = GroupInsightsRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/$group/draft': typeof GroupDraftRoute
   '/$group/fearless': typeof GroupFearlessRoute
+  '/$group/insalan': typeof GroupInsalanRoute
   '/$group/insights': typeof GroupInsightsRoute
   '/$group/les': typeof GroupLesRoute
   '/$group/roulette': typeof GroupRouletteRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/$group/draft': typeof GroupDraftRoute
   '/$group/fearless': typeof GroupFearlessRoute
+  '/$group/insalan': typeof GroupInsalanRoute
   '/$group/insights': typeof GroupInsightsRoute
   '/$group/les': typeof GroupLesRoute
   '/$group/roulette': typeof GroupRouletteRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/$group/draft': typeof GroupDraftRoute
   '/$group/fearless': typeof GroupFearlessRoute
+  '/$group/insalan': typeof GroupInsalanRoute
   '/$group/insights': typeof GroupInsightsRoute
   '/$group/les': typeof GroupLesRoute
   '/$group/roulette': typeof GroupRouletteRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$group/draft'
     | '/$group/fearless'
+    | '/$group/insalan'
     | '/$group/insights'
     | '/$group/les'
     | '/$group/roulette'
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$group/draft'
     | '/$group/fearless'
+    | '/$group/insalan'
     | '/$group/insights'
     | '/$group/les'
     | '/$group/roulette'
@@ -160,6 +171,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$group/draft'
     | '/$group/fearless'
+    | '/$group/insalan'
     | '/$group/insights'
     | '/$group/les'
     | '/$group/roulette'
@@ -219,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GroupFearlessRouteImport
       parentRoute: typeof GroupRoute
     }
+    '/$group/insalan': {
+      id: '/$group/insalan'
+      path: '/insalan'
+      fullPath: '/$group/insalan'
+      preLoaderRoute: typeof GroupInsalanRouteImport
+      parentRoute: typeof GroupRoute
+    }
     '/$group/insights': {
       id: '/$group/insights'
       path: '/insights'
@@ -267,6 +286,7 @@ declare module '@tanstack/react-router' {
 interface GroupRouteChildren {
   GroupDraftRoute: typeof GroupDraftRoute
   GroupFearlessRoute: typeof GroupFearlessRoute
+  GroupInsalanRoute: typeof GroupInsalanRoute
   GroupInsightsRoute: typeof GroupInsightsRoute
   GroupLesRoute: typeof GroupLesRoute
   GroupRouletteRoute: typeof GroupRouletteRoute
@@ -279,6 +299,7 @@ interface GroupRouteChildren {
 const GroupRouteChildren: GroupRouteChildren = {
   GroupDraftRoute: GroupDraftRoute,
   GroupFearlessRoute: GroupFearlessRoute,
+  GroupInsalanRoute: GroupInsalanRoute,
   GroupInsightsRoute: GroupInsightsRoute,
   GroupLesRoute: GroupLesRoute,
   GroupRouletteRoute: GroupRouletteRoute,

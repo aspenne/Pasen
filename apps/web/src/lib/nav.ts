@@ -1,6 +1,6 @@
 export type NavEntry =
   | {
-      to: '/$group' | '/$group/insights' | '/$group/customs' | '/$group/fearless' | '/$group/les'
+      to: '/$group' | '/$group/insights' | '/$group/customs' | '/$group/fearless' | '/$group/les' | '/$group/insalan'
       label: string
       exact: boolean
     }
@@ -12,6 +12,7 @@ const PUBLIC: NavEntry[] = [
   { to: '/$group/customs', label: 'Customs', exact: false },
   { to: '/$group/fearless', label: 'Fearless', exact: false },
   { to: '/$group/les', label: 'LES', exact: false },
+  { to: '/$group/insalan', label: 'INSALAN', exact: false },
 ]
 
 /** The group's menu; signed in, it also leads back to the admin. */

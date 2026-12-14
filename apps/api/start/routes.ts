@@ -56,7 +56,7 @@ router
     router.get('/groups/:slug/fearless', [FearlessController, 'show'])
     router.get('/groups/:slug/roulette', [RouletteController, 'show'])
     router.get('/groups/:slug/roulette/cards', [RouletteController, 'cards'])
-    router.get('/groups/:slug/events/les', [LesController, 'show'])
+    router.get('/groups/:slug/events/:event', [LesController, 'show'])
     router.get('/groups/:slug/drafts/current', [DraftsController, 'current'])
     router.get('/groups/:slug/drafts', [DraftsController, 'index'])
     router.post('/groups/:slug/drafts', [DraftsController, 'store'])
