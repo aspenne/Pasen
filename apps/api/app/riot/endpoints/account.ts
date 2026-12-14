@@ -10,13 +10,19 @@ export class AccountEndpoint {
    * Resolves `Name#TAG` to the puuid everything else is keyed on. This is the
    * only entry point for adding a player, and the only call that takes a name.
    */
-  byRiotId(gameName: string, tagLine: string, platform: Platform) {
+  byRiotId(
+    gameName: string,
+    tagLine: string,
+    platform: Platform,
+    options: { priority?: 'interactive' | 'background' } = {}
+  ) {
     return this.gateway.request<AccountDto>({
       host: { kind: 'account', platform },
       // Riot IDs contain spaces and non-ASCII characters, so each segment is
       // encoded rather than interpolated raw.
       path: `/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`,
       endpoint: 'account-v1.byRiotId',
+      priority: options.priority,
     })
   }
 

@@ -741,6 +741,45 @@ export type LesBoard = {
 /** The LANs the site follows, as the API names them. */
 export type LanEventKey = 'les' | 'insalan'
 
+/** A player registered for INSALAN, with the Solo/Duo rank Pasen last read. */
+export type InsalanPlayer = {
+  riotId: string
+  role: 'player' | 'substitute'
+  isCaptain: boolean
+  /** 'not-found': no such Riot ID on EUW; 'invalid': listed without a #TAG; 'pending': not read yet. */
+  status: 'pending' | 'ranked' | 'unranked' | 'not-found' | 'invalid'
+  tier: string | null
+  rank: string | null
+  leaguePoints: number | null
+  wins: number | null
+  losses: number | null
+  points: number | null
+  memberSlug: string | null
+}
+
+/** Every INSALAN team, ranked by its starters' average elo. */
+export type InsalanTeamsBoard = {
+  tournament: {
+    name: string
+    page: string
+    teams: number
+    validatedTeams: number
+    players: number
+    checkedAt: string | null
+  }
+  teams: {
+    place: number | null
+    externalId: number
+    name: string
+    validated: boolean
+    averagePoints: number | null
+    rankedPlayers: number
+    starters: number
+    ours: boolean
+    players: InsalanPlayer[]
+  }[]
+}
+
 /** A draft as everyone sees it, polled every second. */
 export type DraftView = {
   id: number
@@ -846,6 +885,7 @@ export const api = {
   adminUndoDraft: (id: number) => apiFetch<DraftView>(`/api/admin/drafts/${id}/undo`, { method: 'POST' }),
   freeDraftSeat: (id: number, side: 'blue' | 'red') =>
     apiFetch<void>(`/api/admin/drafts/${id}/seats/${side}`, { method: 'DELETE' }),
+  insalanTeams: (slug: string) => apiFetch<InsalanTeamsBoard>(`/api/groups/${slug}/events/insalan/teams`),
   lanEvent: (slug: string, event: LanEventKey) => apiFetch<LesBoard>(`/api/groups/${slug}/events/${event}`),
   roulette: (slug: string) => apiFetch<RouletteView>(`/api/groups/${slug}/roulette`),
   rouletteCards: (slug: string) =>
