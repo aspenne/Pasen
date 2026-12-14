@@ -11,6 +11,7 @@ import { HOT_WINDOW_HOURS, selectLivePollTargets } from '#ingestion/live_poll_se
 import { PuuidRekeyService } from '#ingestion/puuid_rekey_service'
 import { RiotIdRefreshService } from '#ingestion/riot_id_refresh_service'
 import { RankService } from '#ingestion/rank_service'
+import { ArenaGodService } from '#ingestion/arena_god_service'
 import {
   decayAnnouncement,
   pentakillAnnouncement,
@@ -33,6 +34,9 @@ import { ChampionRoleService } from '#static_data/champion_roles'
  * budget while it runs, and a long one would starve live polling.
  */
 const BACKFILL_FETCHES_PER_STEP = 25
+
+/** How stale Arena God progress may get before the hourly pass reads it again. */
+const ARENA_GOD_RECHECK = { hours: 6 }
 
 function trackedAccounts() {
   return RiotAccount.query().orderBy('id')
@@ -103,6 +107,7 @@ export async function processRecentSync(): Promise<void> {
     const outcome = await service.syncRecent(account)
     if (outcome.ingested > 0) {
       logger.info({ account: account.riotId, ...outcome }, 'recent sync')
+      await snapshotRank(account)
     }
   }
 }
@@ -116,30 +121,64 @@ export async function processRecentSyncAccount(job: Job<RecentSyncAccountPayload
   const outcome = await new MatchSyncService(riot()).syncRecent(account)
   logger.info({ account: account.riotId, ...outcome }, 'post-game sync')
 
-  if (outcome.ingested > 0) await announceFrom(account)
+  if (outcome.ingested > 0) {
+    await snapshotRank(account)
+    await refreshArenaGod(account)
+    await announceFrom(account)
+  }
 }
 
 export async function processRankSnapshot(): Promise<void> {
   const service = new RankService(riot())
   const discord = new DiscordService()
-  const today = DateTime.utc().toISODate()!
 
   for (const account of await trackedAccounts()) {
-    const result = await service.snapshot(account)
-    if (result.recorded.length > 0) {
-      logger.info({ account: account.riotId, queues: result.recorded }, 'rank moved')
-    }
-
-    if (result.moves.length === 0) continue
-
-    await account.load('member')
-    for (const move of result.moves) {
-      const announcement = rankAnnouncement(account.member.displayName, account.id, move, today)
-      if (announcement) await discord.announce(announcement)
+    await snapshotRank(account, service, discord)
+    // Riot moves it only after an Arena game, which the post-game sync catches;
+    // this is the slow catch-up for accounts nobody has looked at in a while.
+    if (!account.arenaGodCheckedAt || account.arenaGodCheckedAt < DateTime.now().minus(ARENA_GOD_RECHECK)) {
+      await refreshArenaGod(account)
     }
   }
 
   await announceDecay(discord)
+}
+
+/**
+ * Records where an account stands now, and tells the channel when it changed
+ * division.
+ *
+ * Runs on the hourly pass and again as soon as a game is ingested. The second
+ * is what puts a game's LP on the day it was played: an hourly reading alone
+ * would put a game finished at 23:50 on the next day's count. A failure here
+ * must not cost the game itself, which is already stored, so it is logged and
+ * left for the hourly pass.
+ */
+async function snapshotRank(
+  account: RiotAccount,
+  service = new RankService(riot()),
+  discord = new DiscordService()
+): Promise<void> {
+  let result
+  try {
+    result = await service.snapshot(account)
+  } catch (error) {
+    if (error instanceof RiotKeyRejectedError) throw error
+    logger.warn({ account: account.riotId, error }, 'rank snapshot failed')
+    return
+  }
+  if (result.recorded.length > 0) {
+    logger.info({ account: account.riotId, queues: result.recorded }, 'rank moved')
+  }
+
+  if (result.moves.length === 0) return
+
+  const today = DateTime.utc().toISODate()!
+  await account.load('member')
+  for (const move of result.moves) {
+    const announcement = rankAnnouncement(account.member.displayName, account.id, move, today)
+    if (announcement) await discord.announce(announcement)
+  }
 }
 
 /**
@@ -150,6 +189,21 @@ export async function processRankSnapshot(): Promise<void> {
  * One query for every account at once: the countdown is cheap to derive but not
  * cheap to derive twenty-six times.
  */
+/**
+ * Arena God progress, read after a game and on the slow pass. Like the rank
+ * snapshot, a failure here must not cost the game itself, so it is logged and
+ * left for the next pass.
+ */
+async function refreshArenaGod(account: RiotAccount): Promise<void> {
+  try {
+    const result = await new ArenaGodService(riot()).refresh(account)
+    if (result === 'not-entitled') logger.warn({ account: account.riotId }, 'the Riot key cannot read challenges')
+  } catch (error) {
+    if (error instanceof RiotKeyRejectedError) throw error
+    logger.warn({ account: account.riotId, error }, 'arena god refresh failed')
+  }
+}
+
 async function announceDecay(discord: DiscordService): Promise<void> {
   if (!(await discord.webhookUrl())) return
 

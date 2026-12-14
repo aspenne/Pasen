@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 
 import CustomGame from '#models/custom_game'
+import Draft from '#models/draft'
 import FearlessNight from '#models/fearless_night'
 import Group from '#models/group'
 import User from '#models/user'
@@ -115,7 +116,7 @@ test.group('Fearless nights · admin', (group) => {
 
   test('starting a night ends the one still open', async ({ client, assert }) => {
     await seedGroup()
-    const admin = await User.create(CREDENTIALS)
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
 
     const first = await client.post('/api/admin/groups/arigafion/fearless').json({ label: 'Un' }).loginAs(admin)
     first.assertStatus(201)
@@ -128,9 +129,110 @@ test.group('Fearless nights · admin', (group) => {
     assert.isNull(second.body().night.label)
   })
 
+  test('starts a night earlier, so the games already played burn too', async ({ client, assert }) => {
+    const { group } = await seedGroup()
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
+    await seedChampions(2)
+    // Two games before anyone pressed Start.
+    await customFor(group, { startedMinutesAgo: 90, champions: ['Champ1'] })
+    await customFor(group, { startedMinutesAgo: 40, champions: ['Champ2'] })
+
+    const since = DateTime.now().minus({ hours: 2 }).toUTC().toISO()
+    const response = await client.post('/api/admin/groups/arigafion/fearless').json({ since }).loginAs(admin)
+    response.assertStatus(201)
+    assert.sameMembers(
+      response.body().burned.map((burn: { championId: number }) => burn.championId),
+      [1, 2]
+    )
+  })
+
+  test('refuses a night starting in the future or a whole night ago', async ({ client }) => {
+    await seedGroup()
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
+    const at = (hours: number) => DateTime.now().plus({ hours }).toUTC().toISO()
+
+    for (const since of [at(1), at(-7), 'not a date']) {
+      const response = await client.post('/api/admin/groups/arigafion/fearless').json({ since }).loginAs(admin)
+      response.assertStatus(422)
+    }
+  })
+
+  test('continues an earlier night, its burned champions still burned', async ({ client, assert }) => {
+    const { group } = await seedGroup()
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
+    await seedChampions(3)
+    const earlier = await FearlessNight.create({
+      groupId: group.id,
+      label: 'first fearless',
+      startedAt: DateTime.now().minus({ days: 2 }),
+      endedAt: DateTime.now().minus({ days: 2 }).plus({ hours: 3 }),
+      excludedCustomIds: [],
+    })
+    await customFor(group, { startedMinutesAgo: 2 * 24 * 60 - 30, champions: ['Champ1', 'Champ2'] })
+
+    const response = await client
+      .post('/api/admin/groups/arigafion/fearless')
+      .json({ continues: earlier.id })
+      .loginAs(admin)
+    response.assertStatus(201)
+    assert.deepEqual(
+      response.body().burned.map((burn: { championId: number; source: string }) => [burn.championId, burn.source]),
+      [
+        [1, 'earlier'],
+        [2, 'earlier'],
+      ]
+    )
+    assert.include(response.body().continues, { id: earlier.id, label: 'first fearless', carried: 2 })
+
+    const unknown = await client.post('/api/admin/groups/arigafion/fearless').json({ continues: 9999 }).loginAs(admin)
+    unknown.assertStatus(422)
+  })
+
+  test('links a night already running to the one before it, and unlinks it', async ({ client, assert }) => {
+    const { group } = await seedGroup()
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
+    await seedChampions(1)
+    await FearlessNight.create({
+      groupId: group.id,
+      label: 'first fearless',
+      startedAt: DateTime.now().minus({ days: 2 }),
+      endedAt: DateTime.now().minus({ days: 2 }).plus({ hours: 3 }),
+      excludedCustomIds: [],
+    })
+    await customFor(group, { startedMinutesAgo: 2 * 24 * 60 - 30, champions: ['Champ1'] })
+    const { night } = (await client.post('/api/admin/groups/arigafion/fearless').json({}).loginAs(admin)).body()
+
+    const linked = await client.patch(`/api/admin/fearless/${night.id}`).json({ continuesPrevious: true }).loginAs(admin)
+    assert.equal(linked.body().continues.label, 'first fearless')
+    assert.deepEqual(linked.body().burned, [{ championId: 1, source: 'earlier', by: [] }])
+
+    const unlinked = await client.patch(`/api/admin/fearless/${night.id}`).json({ continuesPrevious: false }).loginAs(admin)
+    assert.isNull(unlinked.body().continues)
+    assert.deepEqual(unlinked.body().burned, [])
+  })
+
+  test('has nothing to continue on a group’s first night', async ({ client }) => {
+    await seedGroup()
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
+    const { night } = (await client.post('/api/admin/groups/arigafion/fearless').json({}).loginAs(admin)).body()
+    const response = await client.patch(`/api/admin/fearless/${night.id}`).json({ continuesPrevious: true }).loginAs(admin)
+    response.assertStatus(422)
+  })
+
+  test('brings the draft already running into the new night', async ({ client, assert }) => {
+    const { group } = await seedGroup()
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
+    const draft = await Draft.create({ groupId: group.id, fearlessNightId: null, stepStartedAt: DateTime.now() })
+
+    const { night } = (await client.post('/api/admin/groups/arigafion/fearless').json({}).loginAs(admin)).body()
+
+    await draft.refresh()
+    assert.equal(draft.fearlessNightId, night.id)
+  })
+
   test('ends a night and renames it', async ({ client, assert }) => {
     await seedGroup()
-    const admin = await User.create(CREDENTIALS)
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
     const { night } = (await client.post('/api/admin/groups/arigafion/fearless').json({}).loginAs(admin)).body()
 
     const response = await client
@@ -145,7 +247,7 @@ test.group('Fearless nights · admin', (group) => {
   test("excludes a game, and keeps only the group's own customs in the list", async ({ client, assert }) => {
     const { group } = await seedGroup()
     await seedChampions(2)
-    const admin = await User.create(CREDENTIALS)
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
     const other = await Group.create({ slug: 'others', name: 'Others', timezone: 'Europe/Paris' })
     const foreign = await customFor(other, { startedMinutesAgo: 5, champions: ['Champ2'] })
 
@@ -168,7 +270,7 @@ test.group('Fearless nights · admin', (group) => {
   test('burns, frees and forgets a champion by hand', async ({ client, assert }) => {
     await seedGroup()
     await seedChampions(3)
-    const admin = await User.create(CREDENTIALS)
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
     const { night } = (await client.post('/api/admin/groups/arigafion/fearless').json({}).loginAs(admin)).body()
 
     const burned = await client
@@ -193,7 +295,7 @@ test.group('Fearless nights · admin', (group) => {
   test('refuses a champion the site does not know', async ({ client }) => {
     await seedGroup()
     await seedChampions(1)
-    const admin = await User.create(CREDENTIALS)
+    const admin = await User.create({ ...CREDENTIALS, role: 'admin' })
     const { night } = (await client.post('/api/admin/groups/arigafion/fearless').json({}).loginAs(admin)).body()
 
     const response = await client

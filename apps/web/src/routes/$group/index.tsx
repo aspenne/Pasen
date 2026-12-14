@@ -11,13 +11,16 @@ import {
   SignatureTile,
   WeekRhythmTile,
 } from '@/components/home/BentoTiles'
+import { DayBoard } from '@/components/home/DayBoard'
 import { GroupHero } from '@/components/home/GroupHero'
 import { Reveal } from '@/components/Reveal'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { dayStandings } from '@/lib/day'
 import { useStaticData } from '@/lib/ddragon'
 import { memberColor } from '@/lib/format'
+import { signed } from '@/lib/ladder'
 
 /** Enough to show what kind of day it was without scrolling past it. */
 const FEED_PREVIEW = 6
@@ -75,6 +78,10 @@ function Dashboard() {
   const allMatches = feed?.matches ?? []
   const shownMatches = showAll ? allMatches : allMatches.slice(0, FEED_PREVIEW)
   const hiddenMatches = allMatches.length - shownMatches.length
+
+  const standings = useMemo(() => dayStandings(feed?.matches ?? [], feed?.lp), [feed?.matches, feed?.lp])
+  // Only who played: a decaying account nobody touched is not part of the day.
+  const dayLp = feed?.lp ? standings.reduce((sum, standing) => sum + (standing.lp ?? 0), 0) : null
 
   const totals = feed?.totals
   const totalGames = overview?.members.reduce((sum, m) => sum + m.totals.games, 0) ?? 0
@@ -162,7 +169,7 @@ function Dashboard() {
           <KpiTile
             title="Win rate"
             value={`${totals?.winRate ?? 0}%`}
-            detail={`${totals?.wins ?? 0}W ${totals?.losses ?? 0}L ${selected === today ? 'today' : 'that day'}`}
+            detail={`${totals?.wins ?? 0}W ${totals?.losses ?? 0}L${totals?.remakes ? ` ${totals.remakes}R` : ''}${dayLp !== null && standings.length > 0 ? ` · ${signed(dayLp)} LP` : ''} ${selected === today ? 'today' : 'that day'}`}
             tone={(totals?.games ?? 0) === 0 ? 'text-ink' : (totals?.winRate ?? 0) >= 50 ? 'text-win' : 'text-loss'}
           />
           <KpiTile
@@ -220,6 +227,13 @@ function Dashboard() {
           </div>
         </div>
 
+        <DayBoard
+          standings={standings}
+          group={group}
+          scope={scope}
+          colorFor={colorFor}
+          staticData={staticData}
+        />
       </section>
 
       <section className="space-y-2">

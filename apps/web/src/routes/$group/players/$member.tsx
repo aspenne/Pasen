@@ -5,6 +5,7 @@ import { PLATFORM_SHORT, SCOPE_LABELS, type Platform } from '@pasen/shared'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
 import { CountUp } from '@/components/CountUp'
+import { LiveGameCard } from '@/components/LiveGameCard'
 import { MatchHistoryRow } from '@/components/MatchHistoryRow'
 import { PlayerBanner } from '@/components/PlayerBanner'
 import { ProfileCard } from '@/components/ProfileCard'
@@ -75,6 +76,16 @@ function MemberPage() {
     queryKey: ['leaderboards', group, 'all', scope],
     queryFn: () => api.leaderboards(group, { period: 'all', scope }),
   })
+
+  // Same key and pace as the layout's live rail, so this costs no extra request.
+  const { data: live } = useQuery({
+    queryKey: ['live', group],
+    queryFn: () => api.live(group),
+    refetchInterval: 20_000,
+  })
+  const liveGame = live?.games.find((game) =>
+    game.participants.some((participant) => participant.memberSlug === memberSlug)
+  )
 
   // Same key as the Customs page, so coming from it costs nothing.
   const { data: standings } = useQuery({
@@ -166,10 +177,22 @@ function MemberPage() {
       className="space-y-6"
       style={{ '--tint': tierColor(solo?.tier) } as CSSProperties}
     >
+      {/* In a game right now: that comes first, open on demand like on the rail. */}
+      {liveGame && (
+        <LiveGameCard
+          game={liveGame}
+          staticData={staticData}
+          queueLabel={staticData?.queues?.[String(liveGame.queueId)]?.description ?? liveGame.gameMode}
+          to={{ group, scope }}
+          live
+        />
+      )}
+
       {isPending ? (
         <Skeleton className="h-[126px] rounded-[10px]" />
       ) : (
         <PlayerBanner
+          live={Boolean(liveGame)}
           name={profile?.displayName ?? memberSlug}
           subtitle={[
             profile?.accounts.map((entry) => entry.riotId).join(' · '),

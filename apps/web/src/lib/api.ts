@@ -236,6 +236,8 @@ export type GroupMember = {
   accentColor: string | null
   accounts: MemberAccount[]
   ranks: MemberRank[]
+  /** Riot's Arena God progress: different champions placed first with. Null until known. */
+  arenaGod: number | null
   totals: {
     games: number
     wins: number
@@ -283,6 +285,11 @@ export type FeedMatch = {
   gameMode: string
   gameCreation: string
   gameDuration: number
+  /**
+   * Ended by the early vote after a leaver: neither a win nor a loss. Optional
+   * like every field added later, for an API older than it.
+   */
+  remake?: boolean
   members: FeedMember[]
 }
 
@@ -292,12 +299,20 @@ export type DailyFeed = {
   totals: {
     games: number
     memberGames: number
+    /** Participations in remakes, left out of wins, losses and the rate. */
+    remakes?: number
     wins: number
     losses: number
     winRate: number
     championsPlayed: number
   }
   matches: FeedMatch[]
+  /**
+   * LP won or lost that day by member slug, measured from the standings, so a
+   * refunded loss costs nothing. Null for a scope without LP; missing from an
+   * API older than the field.
+   */
+  lp?: Record<string, number> | null
 }
 
 export type LiveRank = {
@@ -372,6 +387,8 @@ export type MatchDetail = {
   gameMode: string
   gameCreation: string
   gameDuration: number
+  /** Ended by the early vote after a leaver: no side won or lost it. */
+  remake?: boolean
   sides: MatchDetailSide[]
 }
 
@@ -399,6 +416,8 @@ export type MatchHistoryEntry = {
   gameMode: string
   gameCreation: string
   gameDuration: number
+  /** Ended by the early vote after a leaver: `win` says nothing then. */
+  remake?: boolean
   riotId: string
   championId: number
   championName: string
@@ -542,6 +561,30 @@ export type ProfileCardStats = {
   bestChampion: { championName: string; games: number; winRate: number } | null
 }
 
+export type UserRole = 'member' | 'admin'
+
+/** Who is signed in, if anyone, and what they may do. */
+export type Session = {
+  authenticated: boolean
+  email: string | null
+  fullName: string | null
+  role: UserRole | null
+  /** What every admin control checks: a member is signed in but sees none. */
+  admin: boolean
+  memberSlug: string | null
+  memberName: string | null
+}
+
+export type AdminUser = {
+  id: number
+  email: string
+  fullName: string | null
+  role: UserRole
+  memberSlug: string | null
+  memberName: string | null
+  createdAt: string
+}
+
 export type AdminAccount = {
   id: number
   riotId: string
@@ -578,7 +621,12 @@ export type StaticData = {
   summonerSpells: Record<string, { slug: string; name: string }>
   queues: Record<string, { description: string | null; map: string | null }>
   /** Styles and runes together, keyed by the id a match payload uses. */
-  runes: Record<string, { kind: 'style' | 'perk'; name: string; image: string }>
+  runes: Record<string, { kind: 'style' | 'perk'; name: string; image: string; description?: string | null }>
+  /**
+   * For the tooltips. Optional, like each `description`: a browser can hold a
+   * copy of this payload from before they were added.
+   */
+  items?: Record<string, { name: string; description: string | null; gold: number }>
 }
 
 /** Every stats call takes the same scope, so one control drives the whole site. */
@@ -606,12 +654,15 @@ export type FearlessGame = {
 
 export type FearlessBurn = {
   championId: number
-  source: 'played' | 'manual'
+  /** 'earlier': burned on the night this one continues. */
+  source: 'played' | 'manual' | 'earlier'
   by: { playerName: string; memberSlug: string | null; gameNumber: number }[]
 }
 
 export type FearlessBoard = {
   night: { id: number; label: string | null; startedAt: string; endsAt: string; active: boolean }
+  /** The earlier night this one continues, and how many champions it carried over. */
+  continues: { id: number; label: string | null; startedAt: string; carried: number } | null
   games: FearlessGame[]
   burned: FearlessBurn[]
   freed: number[]
@@ -781,13 +832,18 @@ export const api = {
       headers: { 'x-draft-seat': token },
       body: JSON.stringify({ championId }),
     }),
-  lockDraft: (slug: string, id: number, token: string, championId: number, role: string | null) =>
+  lockDraft: (slug: string, id: number, token: string, championId: number) =>
     apiFetch<DraftView>(`/api/groups/${slug}/drafts/${id}/actions`, {
       method: 'POST',
       headers: { 'x-draft-seat': token },
-      body: JSON.stringify({ championId, role }),
+      body: JSON.stringify({ championId }),
     }),
   cancelDraft: (id: number) => apiFetch<void>(`/api/admin/drafts/${id}`, { method: 'DELETE' }),
+  /** The captain takes back the pick or ban they just locked. */
+  undoDraft: (slug: string, id: number, token: string) =>
+    apiFetch<DraftView>(`/api/groups/${slug}/drafts/${id}/undo`, { method: 'POST', headers: { 'x-draft-seat': token } }),
+  /** The admin takes back the last pick or ban, whoever locked it. */
+  adminUndoDraft: (id: number) => apiFetch<DraftView>(`/api/admin/drafts/${id}/undo`, { method: 'POST' }),
   freeDraftSeat: (id: number, side: 'blue' | 'red') =>
     apiFetch<void>(`/api/admin/drafts/${id}/seats/${side}`, { method: 'DELETE' }),
   lanEvent: (slug: string, event: LanEventKey) => apiFetch<LesBoard>(`/api/groups/${slug}/events/${event}`),
@@ -802,13 +858,22 @@ export const api = {
       body: JSON.stringify({ teams }),
     }),
 
-  session: () => apiFetch<{ authenticated: boolean; email: string | null }>('/api/admin/session'),
+  session: () => apiFetch<Session>('/api/admin/session'),
   signIn: (email: string, password: string) =>
-    apiFetch<{ email: string }>('/api/admin/session', {
+    apiFetch<{ email: string; role: UserRole }>('/api/admin/session', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  signUp: (payload: { email: string; password: string; fullName?: string }) =>
+    apiFetch<{ email: string; role: UserRole }>('/api/account', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   signOut: () => apiFetch<void>('/api/admin/session', { method: 'DELETE' }),
+
+  users: () => apiFetch<{ users: AdminUser[] }>('/api/admin/users'),
+  updateUser: (id: number, patch: { role?: UserRole; memberSlug?: string | null }) =>
+    apiFetch<AdminUser>(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
 
   adminStatus: () => apiFetch<AdminStatus>('/api/admin/status'),
   setRiotKey: (key: string) =>
@@ -872,14 +937,14 @@ export const api = {
       `/api/admin/customs/${id}`,
       { method: 'PATCH', body: JSON.stringify(patch) }
     ),
-  startFearless: (group: string, label?: string) =>
+  startFearless: (group: string, label?: string, since?: string, continues?: number) =>
     apiFetch<FearlessBoard>(`/api/admin/groups/${group}/fearless`, {
       method: 'POST',
-      body: JSON.stringify({ label: label || null }),
+      body: JSON.stringify({ label: label || null, since, continues }),
     }),
   updateFearless: (
     id: number,
-    patch: { label?: string | null; ended?: true; excludedCustomIds?: number[] }
+    patch: { label?: string | null; ended?: true; excludedCustomIds?: number[]; continuesPrevious?: boolean }
   ) =>
     apiFetch<FearlessBoard>(`/api/admin/fearless/${id}`, {
       method: 'PATCH',

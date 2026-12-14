@@ -100,7 +100,14 @@ function GroupLayout() {
             {isPending ? (
               <Skeleton className="h-4 w-24" />
             ) : (
-              <span className="text-[13px] text-ink">{data?.name ?? group}</span>
+              <Link
+                to="/$group"
+                params={{ group }}
+                search={{ scope }}
+                className="tap inline-flex items-center text-[13px] text-ink transition-colors hover:text-accent"
+              >
+                {data?.name ?? group}
+              </Link>
             )}
           </div>
 
@@ -111,11 +118,11 @@ function GroupLayout() {
           */}
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
             <nav className="flex gap-4 text-[12px]">
-              {groupNav(Boolean(session?.authenticated)).map((entry) =>
-                entry.to === '/admin' ? (
+              {groupNav(session).map((entry) =>
+                entry.to === '/admin' || entry.to === '/account' ? (
                   <Link
                     key={entry.label}
-                    to="/admin"
+                    to={entry.to}
                     className="tap inline-flex items-center justify-center text-accent hover:text-ink"
                   >
                     {entry.label}
@@ -210,7 +217,7 @@ function GroupLayout() {
             </aside>
 
             <aside className={`${RAIL} order-2 min-[1280px]:order-3`}>
-              <LiveRail games={live?.games ?? []} staticData={staticData} />
+              <LiveRail games={live?.games ?? []} staticData={staticData} group={group} scope={scope} />
               {week && <WeekBoards boards={week} group={group} scope={scope} />}
             </aside>
           </>

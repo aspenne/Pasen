@@ -15,6 +15,8 @@ type PlayerBannerProps = {
   championId?: number
   staticData?: StaticData
   accent?: string
+  /** In a game right now: the avatar takes the live dot's red and says so. */
+  live?: boolean
   children?: ReactNode
 }
 
@@ -37,6 +39,7 @@ export function PlayerBanner({
   championId,
   staticData,
   accent = 'var(--color-accent)',
+  live = false,
   children,
 }: PlayerBannerProps) {
   const champion = championId ? staticData?.champions?.[String(championId)] : undefined
@@ -77,11 +80,19 @@ export function PlayerBanner({
         subject is that name. Below `sm` the figure takes a line of its own.
       */}
       <div className="relative flex flex-wrap items-center gap-x-[18px] gap-y-4 px-6 py-[26px]">
-        <div
-          className="size-[74px] shrink-0 overflow-hidden rounded-[8px] bg-accent-soft"
-          style={{ border: `2px solid ${accent}` }}
-        >
-          {avatar && <img src={avatar} alt="" width={74} height={74} />}
+        <div className="relative shrink-0">
+          <div
+            className={`size-[74px] overflow-hidden rounded-[8px] bg-accent-soft ${live ? 'live-ring' : ''}`}
+            style={{ border: `2px solid ${live ? 'var(--color-loss)' : accent}` }}
+          >
+            {avatar && <img src={avatar} alt="" width={74} height={74} />}
+          </div>
+          {live && (
+            <span className="absolute -bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-loss px-2 py-[1px] text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
+              <span aria-hidden className="live-dot inline-block size-[5px] rounded-full bg-white" />
+              Live
+            </span>
+          )}
         </div>
 
         <div className="min-w-0 flex-1">

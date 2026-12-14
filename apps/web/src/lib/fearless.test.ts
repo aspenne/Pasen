@@ -2,7 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
 
-import { availability, foldName, searchChampions, type ChampionEntry } from '@/lib/fearless'
+import {
+  NIGHT_START_CHOICES,
+  availability,
+  foldName,
+  nightSince,
+  nightStartLabel,
+  quickCorrection,
+  searchChampions,
+  type ChampionEntry,
+} from '@/lib/fearless'
 
 const champions: ChampionEntry[] = [
   { id: 103, name: 'Ahri', slug: 'Ahri' },
@@ -50,6 +59,12 @@ describe('availability', () => {
     expect(availability(ahri, undefined)).toBe('Ahri is free')
   })
 
+  it('says a champion is still burned from an earlier night', () => {
+    expect(availability(ahri, { championId: 103, source: 'earlier', by: [] })).toBe(
+      'Ahri is burned · played on an earlier night'
+    )
+  })
+
   it('says who played a burned champion, and when', () => {
     expect(
       availability(ahri, {
@@ -77,5 +92,40 @@ describe('api.fearless', () => {
   it('answers null, not undefined, when the group never ran a night', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
     await expect(api.fearless('arigafion')).resolves.toBeNull()
+  })
+})
+
+describe('nightSince', () => {
+  it('sends nothing for now, and the moment the night began otherwise', () => {
+    const now = Date.UTC(2026, 10, 8, 21, 0)
+    expect(nightSince(0, now)).toBeUndefined()
+    expect(nightSince(120, now)).toBe('2026-11-08T19:00:00.000Z')
+  })
+
+  it('names each choice for the select', () => {
+    expect(NIGHT_START_CHOICES.map(nightStartLabel)).toEqual([
+      'From now',
+      'From 30 min ago',
+      'From 1 h ago',
+      'From 2 h ago',
+      'From 3 h ago',
+      'From 4 h ago',
+      'From 5 h ago',
+    ])
+  })
+})
+
+describe('quickCorrection', () => {
+  const played = { championId: 1, source: 'played' as const, by: [] }
+
+  it('frees what a game or an earlier night burned, and burns what is free', () => {
+    expect(quickCorrection(played, false)).toBe('free')
+    expect(quickCorrection({ ...played, source: 'earlier' }, false)).toBe('free')
+    expect(quickCorrection(undefined, false)).toBe('burn')
+  })
+
+  it('undoes a correction rather than stacking another one', () => {
+    expect(quickCorrection({ ...played, source: 'manual' }, false)).toBe('forget')
+    expect(quickCorrection(undefined, true)).toBe('forget')
   })
 })

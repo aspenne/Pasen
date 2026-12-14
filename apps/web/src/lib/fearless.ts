@@ -36,6 +36,36 @@ export function searchChampions(champions: ChampionEntry[], query: string): Cham
 export function availability(champion: ChampionEntry, burn: FearlessBurn | undefined): string {
   if (!burn) return `${champion.name} is free`
   if (burn.source === 'manual') return `${champion.name} is burned · burned by hand`
+  if (burn.source === 'earlier') return `${champion.name} is burned · played on an earlier night`
   const plays = burn.by.map((play) => `${play.playerName} in game ${play.gameNumber}`).join(', ')
   return `${champion.name} is burned · played by ${plays}`
+}
+
+/**
+ * How far back a night can be started from the page, in minutes. The server
+ * allows up to five hours; the games of a night already under way still burn.
+ */
+export const NIGHT_START_CHOICES = [0, 30, 60, 120, 180, 240, 300] as const
+
+export function nightStartLabel(minutesAgo: number): string {
+  if (minutesAgo === 0) return 'From now'
+  if (minutesAgo < 60) return `From ${minutesAgo} min ago`
+  return `From ${minutesAgo / 60} h ago`
+}
+
+/** The start to send for a night begun `minutesAgo`; none for now, which the server takes as now. */
+export function nightSince(minutesAgo: number, now: number = Date.now()): string | undefined {
+  return minutesAgo === 0 ? undefined : new Date(now - minutesAgo * 60_000).toISOString()
+}
+
+/**
+ * What one click does in the edit mode: flips the champion between burned and
+ * free with the least correction. A burn made by hand is simply undone, and so
+ * is a free; a champion burned by a game is freed; a free one is burned.
+ */
+export function quickCorrection(burn: FearlessBurn | undefined, freed: boolean): 'burn' | 'free' | 'forget' {
+  if (burn?.source === 'manual') return 'forget'
+  if (burn) return 'free'
+  if (freed) return 'forget'
+  return 'burn'
 }

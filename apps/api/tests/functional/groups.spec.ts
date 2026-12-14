@@ -3,6 +3,7 @@ import redis from '@adonisjs/redis/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 
+import LeagueEntry from '#models/league_entry'
 import Member from '#models/member'
 import RiotAccount from '#models/riot_account'
 import { addParticipant, seedGroup, seedMatch } from '#tests/helpers'
@@ -76,6 +77,73 @@ test.group('Group API', (group) => {
     assert.lengthOf(body.matches[0].members, 2)
   })
 
+  test("measures the day's LP from the recorded standings", async ({ client, assert }) => {
+    const seeded = await seedGroup('Europe/Paris')
+    const reading = (
+      at: string,
+      tier: string,
+      rank: string,
+      leaguePoints: number,
+      queueType = 'RANKED_SOLO_5x5'
+    ) =>
+      LeagueEntry.create({
+        riotAccountId: seeded.account.id,
+        queueType,
+        tier,
+        rank,
+        leaguePoints,
+        wins: 0,
+        losses: 0,
+        hotStreak: false,
+        inactive: false,
+        capturedAt: DateTime.fromISO(at, { zone: 'Europe/Paris' }),
+      })
+    const game = (id: string, at: string) =>
+      seedMatch(id, DateTime.fromISO(at, { zone: 'Europe/Paris' }), seeded.account.puuid)
+    // Last night's final game, only read the next morning, belongs to last night.
+    await game('EUW1_late', '2026-09-15T23:30:00')
+    await reading('2026-09-15T22:00:00', 'GOLD', 'I', 60)
+    await reading('2026-09-16T00:50:00', 'GOLD', 'I', 80)
+    // Then a win into Platinum, and a loss Riot refunded: the standing never dropped.
+    await game('EUW1_win', '2026-09-16T20:00:00')
+    await game('EUW1_refunded', '2026-09-16T20:40:00')
+    await reading('2026-09-16T20:30:00', 'PLATINUM', 'IV', 2)
+    await reading('2026-09-16T21:15:00', 'PLATINUM', 'IV', 2)
+    // A ladder nobody played on that day is not part of it.
+    await reading('2026-09-16T20:30:00', 'SILVER', 'II', 50, 'RANKED_FLEX_SR')
+    // The next day's game is the next day's.
+    await game('EUW1_next', '2026-09-17T18:00:00')
+    await reading('2026-09-17T18:40:00', 'PLATINUM', 'IV', 22)
+
+    const solo = await client.get('/api/groups/arigafion/feed?date=2026-09-16&scope=ranked_solo')
+    assert.deepEqual(solo.body().lp, { [seeded.member.slug]: 22 })
+
+    const aram = await client.get('/api/groups/arigafion/feed?date=2026-09-16&scope=aram')
+    assert.isNull(aram.body().lp, 'ARAM has no LP')
+  })
+
+  test('shows a remake but counts it as neither a win nor a loss', async ({ client, assert }) => {
+    const seeded = await seedGroup()
+    const at = DateTime.fromISO('2026-09-16T20:00:00', { zone: 'Europe/Paris' })
+    await seedMatch('EUW1_win', at, seeded.account.puuid)
+    await seedMatch(
+      'EUW1_remake',
+      at.plus({ hours: 1 }),
+      seeded.account.puuid,
+      { remake: true, statsEligible: false, gameDuration: 200 },
+      { win: false }
+    )
+
+    const response = await client.get('/api/groups/arigafion/feed?date=2026-09-16')
+    const body = response.body()
+
+    assert.equal(body.totals.games, 2, 'still on the page')
+    assert.equal(body.totals.remakes, 1)
+    assert.equal(body.totals.losses, 0)
+    assert.equal(body.totals.winRate, 100)
+    assert.isTrue(body.matches.find((m: { matchId: string }) => m.matchId === 'EUW1_remake').remake)
+  })
+
   test('filters the feed by queue', async ({ client, assert }) => {
     const seeded = await seedGroup()
     const at = DateTime.fromISO('2026-09-16T20:00:00', { zone: 'Europe/Paris' })
@@ -131,8 +199,24 @@ test.group('Group API', (group) => {
           startedAt: '2026-09-16T20:00:00.000Z',
           lengthSeconds: 600,
           participants: [
-            { puuid: seeded.account.puuid, teamId: 100, championId: 266, spell1Id: 4, spell2Id: 12, riotId: 'Patate#CCC', tracked: true },
-            { puuid: 'stranger', teamId: 200, championId: 103, spell1Id: 4, spell2Id: 14, riotId: 'Foe#EUW', tracked: false },
+            {
+              puuid: seeded.account.puuid,
+              teamId: 100,
+              championId: 266,
+              spell1Id: 4,
+              spell2Id: 12,
+              riotId: 'Patate#CCC',
+              tracked: true,
+            },
+            {
+              puuid: 'stranger',
+              teamId: 200,
+              championId: 103,
+              spell1Id: 4,
+              spell2Id: 14,
+              riotId: 'Foe#EUW',
+              tracked: false,
+            },
           ],
         },
         {
@@ -143,7 +227,15 @@ test.group('Group API', (group) => {
           startedAt: '2026-09-16T20:00:00.000Z',
           lengthSeconds: 600,
           participants: [
-            { puuid: 'someone-elses-group', teamId: 100, championId: 1, spell1Id: 4, spell2Id: 12, riotId: 'Other#EUW', tracked: true },
+            {
+              puuid: 'someone-elses-group',
+              teamId: 100,
+              championId: 1,
+              spell1Id: 4,
+              spell2Id: 12,
+              riotId: 'Other#EUW',
+              tracked: true,
+            },
           ],
         },
       ])
