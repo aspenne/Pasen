@@ -1,11 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { LanEventPage } from '@/components/events/LanEventPage'
-
-export const Route = createFileRoute('/$group/les')({ component: Page })
-
-/** Road to Lyon e-Sport. */
-function Page() {
-  const { group } = Route.useParams()
-  return <LanEventPage group={group} event="les" />
-}
+/** Lyon e-Sport is a tab of LAN now; old links still land. */
+export const Route = createFileRoute('/$group/les')({
+  beforeLoad: ({ params, search }) => {
+    throw redirect({ to: '/$group/lan/les', params, search, replace: true })
+  },
+})

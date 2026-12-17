@@ -795,7 +795,11 @@ export type DraftView = {
   current: { step: number; side: 'blue' | 'red'; kind: 'ban' | 'pick' } | null
   actions: import('@pasen/shared').DraftAction[]
   burned: number[]
+  /** The coin toss, if a captain called one. The winner sits down first. */
+  toss: { call: CoinFace; result: CoinFace; landsAt: string } | null
 }
+
+export type CoinFace = 'heads' | 'tails'
 
 /** One group on the front page: who is in it, and what is happening there now. */
 export type GroupCard = {
@@ -857,11 +861,20 @@ export const api = {
   nightDrafts: (slug: string, nightId: number) =>
     apiFetch<{ drafts: DraftView[] }>(`/api/groups/${slug}/drafts?night=${nightId}`),
   createDraft: (slug: string) => apiFetch<DraftView>(`/api/groups/${slug}/drafts`, { method: 'POST' }),
-  takeSeat: (slug: string, id: number, side: 'blue' | 'red') =>
+  /** After a coin toss, the caller sends their toss token to sit down first. */
+  takeSeat: (slug: string, id: number, side: 'blue' | 'red', tossToken?: string | null) =>
     apiFetch<{ side: 'blue' | 'red'; token: string }>(`/api/groups/${slug}/drafts/${id}/seats`, {
       method: 'POST',
       body: JSON.stringify({ side }),
+      headers: tossToken ? { 'x-draft-toss': tossToken } : undefined,
     }),
+  callToss: (slug: string, id: number, call: CoinFace) =>
+    apiFetch<{ token: string; draft: DraftView }>(`/api/groups/${slug}/drafts/${id}/toss`, {
+      method: 'POST',
+      body: JSON.stringify({ call }),
+    }),
+  cancelToss: (slug: string, id: number, tossToken: string) =>
+    apiFetch<void>(`/api/groups/${slug}/drafts/${id}/toss`, { method: 'DELETE', headers: { 'x-draft-toss': tossToken } }),
   leaveSeat: (slug: string, id: number, side: 'blue' | 'red', token: string) =>
     apiFetch<void>(`/api/groups/${slug}/drafts/${id}/seats/${side}`, {
       method: 'DELETE',

@@ -50,6 +50,106 @@ export function writeSeat(draftId: number, seat: { side: DraftSide; token: strin
   }
 }
 
+const TOSS_KEY = (draftId: number) => `pasen-draft-toss-${draftId}`
+
+/** The token of the coin toss this browser called in a draft, if it did. */
+export function readToss(draftId: number): string | null {
+  try {
+    return localStorage.getItem(TOSS_KEY(draftId))
+  } catch {
+    return null
+  }
+}
+
+export function writeToss(draftId: number, token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOSS_KEY(draftId), token)
+    else localStorage.removeItem(TOSS_KEY(draftId))
+  } catch {
+    // Private mode: the call lasts as long as the page does.
+  }
+}
+
+type Toss = { call: 'heads' | 'tails'; result: 'heads' | 'tails'; landsAt: string }
+
+export type TossScreen = {
+  /** The coin is still spinning on every screen. */
+  flying: boolean
+  title: string
+  line: string
+  /** Whether this screen may take a side now. */
+  canSit: boolean
+  /** The caller, having lost, may call it off if the other captain never shows. */
+  canCallOff: boolean
+}
+
+const face = (f: 'heads' | 'tails') => (f === 'heads' ? 'Heads' : 'Tails')
+
+/**
+ * What a screen says about the coin toss, from where it stands: the caller
+ * or not, before the coin lands, once it has, once the winner sat down.
+ * Null when no coin was called, or both captains sit (the draft is on).
+ */
+export function tossScreen(
+  toss: Toss | null,
+  draft: { seats: Record<DraftSide, boolean> },
+  called: boolean,
+  seat: { side: DraftSide } | null,
+  serverNow: number
+): TossScreen | null {
+  if (!toss || (draft.seats.blue && draft.seats.red)) return null
+  if (serverNow < Date.parse(toss.landsAt)) {
+    return {
+      flying: true,
+      title: called ? `You called ${toss.call}` : `${face(toss.call)} was called`,
+      line: 'Everyone sees the same flip.',
+      canSit: false,
+      canCallOff: false,
+    }
+  }
+  const taken = draft.seats.blue ? 'blue' : draft.seats.red ? 'red' : null
+  if (taken) {
+    const sideName = taken === 'blue' ? 'Blue' : 'Red'
+    return {
+      flying: false,
+      title: face(toss.result),
+      line:
+        seat?.side === taken
+          ? `You took ${sideName} side. The other captain takes the one left.`
+          : `The captain who had ${toss.result} took ${sideName} side.`,
+      canSit: !seat,
+      canCallOff: false,
+    }
+  }
+  const callerWon = toss.call === toss.result
+  if (called) {
+    return callerWon
+      ? { flying: false, title: `${face(toss.result)}, you won the toss`, line: 'Choose your side.', canSit: true, canCallOff: false }
+      : {
+          flying: false,
+          title: `${face(toss.result)}, you lost the toss`,
+          line: 'The other captain chooses first.',
+          canSit: false,
+          canCallOff: true,
+        }
+  }
+  return callerWon
+    ? {
+        flying: false,
+        title: face(toss.result),
+        line: `The captain who called ${toss.call} chooses first.`,
+        canSit: false,
+        canCallOff: false,
+      }
+    : {
+        flying: false,
+        title: `${face(toss.result)}, ${toss.call} was called`,
+        line: 'The other captain chooses first: if that is you, choose your side.',
+        canSit: true,
+        canCallOff: false,
+      }
+}
+
 /**
  * Whether the seat this browser remembers is still taken at all. When the
  * admin frees it, the page must stop acting as that side's captain.

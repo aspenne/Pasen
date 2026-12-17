@@ -9,6 +9,24 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "source ~/.nvm/nvm.sh && nvm use >/dev/null && cd apps/api && node ace serve --hmr"
+      ],
+      "port": 3333
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "source ~/.nvm/nvm.sh && nvm use >/dev/null && cd apps/web && pnpm exec vite"
+      ],
+      "port": 5173
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { ArrowLeftIcon } from 'lucide-react'
 import { Link, createFileRoute, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 
@@ -34,15 +35,16 @@ function CustomGamePage() {
       to="/$group/customs"
       params={{ group }}
       search={{ scope }}
-      className="tap inline-flex items-center text-[12px] text-ink-dim transition-colors hover:text-ink"
+      className="tap inline-flex h-10 items-center gap-2 self-start text-[15px] font-medium text-ink-muted transition-colors hover:text-ink"
     >
-      ← All customs
+      <ArrowLeftIcon className="size-[17px]" aria-hidden />
+      Customs
     </Link>
   )
 
   if (isPending) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         {back}
         <Skeleton className="h-[90px]" />
         <div className="grid gap-3 @3xl:grid-cols-2">
@@ -55,9 +57,9 @@ function CustomGamePage() {
 
   if (error || !game) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         {back}
-        <p className="border-l-2 border-loss bg-panel px-4 py-3 text-[13px] text-ink-muted">
+        <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
           That custom is not in this group.
         </p>
       </div>
@@ -68,59 +70,42 @@ function CustomGamePage() {
   const winner = game.teams.find((team) => team.won)
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-[18px]">
       {back}
 
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="cut-plate display bg-accent px-3 py-0.5 text-[12px] font-bold uppercase tracking-[0.16em] text-on-accent">
-            {new Date(game.playedAt).toLocaleDateString('en-GB', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              timeZone: timezone,
-            })}
-          </span>
-          {game.againstBots && (
-            <span className="rounded-[3px] border border-line-strong px-1.5 text-[11px] uppercase tracking-[0.1em] text-ink-dim">
-              vs bots
-            </span>
-          )}
-        </div>
-
+      <header className="flex flex-col gap-1">
         <CustomTitle game={game} group={group} editable={Boolean(session?.admin)} />
-
-        <p className="tnum text-[13px] text-ink-muted">
-          {game.mapName ?? game.gameMode}
-          {' · '}
-          {duration(game.duration)}
-          {' · started '}
-          {new Date(game.playedAt).toLocaleTimeString('en-GB', {
-            hour: '2-digit',
-            minute: '2-digit',
+        <p className="tnum text-[15px] font-medium text-ink-muted">
+          {new Date(game.playedAt).toLocaleDateString('en-GB', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
             timeZone: timezone,
           })}
-          {game.firstBlood && ` · first blood ${game.firstBlood}`}
+          {' at '}
+          {new Date(game.playedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: timezone })}
+          {`, ${duration(game.duration)} long`}
+          {game.firstBlood && `, first blood to ${game.firstBlood}`}
+          {game.againstBots && ', against bots'}
         </p>
-
         {/*
           Where the result came from, stated rather than implied: the capture
           only knows whether the person running the agent won, and nothing at
           all when it was saved from the window closing.
         */}
-        <p className="text-[12px] text-ink-dim">
+        <p className="text-[14px] font-medium text-ink-muted">
           {game.resultKnown && winner
             ? `${winner.side === 'ORDER' ? 'Blue' : 'Red'} side won${
-                game.resultSource === 'manual' ? ' · decided by hand' : ' · from the capture'
+                game.resultSource === 'manual' ? ', decided by hand' : ', from the capture'
               }`
             : 'The capture ended before the game did, so the result is unknown'}
-          {game.capturedBy && ` · captured by ${game.capturedBy.split('#')[0]}`}
+          {game.capturedBy && `. Captured by ${game.capturedBy.split('#')[0]}`}
         </p>
       </header>
 
       {session?.admin && <WinnerControl game={game} group={group} />}
 
-      <div className="grid gap-3 @3xl:grid-cols-2">
+      <div className="flex flex-col gap-[18px]">
         {game.teams.map((team) => (
           <CustomScoreboard
             key={team.side}

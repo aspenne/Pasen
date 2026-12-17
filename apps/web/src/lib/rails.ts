@@ -36,3 +36,28 @@ export function boardLeaders(board: Board, totals: MemberTotals[], minimumGames:
     .filter((entry) => !RATE_BOARDS.has(board.key) || (games.get(entry.memberSlug) ?? 0) >= minimumGames)
     .slice(0, 3)
 }
+
+export type TierBand = { tier: string | null; members: { member: Member; index: number }[] }
+
+/**
+ * The roster cut into bands by ladder tier, highest first, each in standing
+ * order, the unranked last. Empty tiers are left out.
+ */
+export function tierBands(members: Member[], scope: QueueScope): TierBand[] {
+  const queueType = rankedQueueFor(scope)
+  const ordered = members
+    .map((member, index) => ({ member, index }))
+    .sort(
+      (a, b) =>
+        rankScore(b.member.ranks.find((rank) => rank.queueType === queueType)) -
+          rankScore(a.member.ranks.find((rank) => rank.queueType === queueType)) || a.index - b.index
+    )
+  const bands: TierBand[] = []
+  for (const entry of ordered) {
+    const tier = entry.member.ranks.find((rank) => rank.queueType === queueType)?.tier?.toUpperCase() ?? null
+    const last = bands.at(-1)
+    if (last && last.tier === tier) last.members.push(entry)
+    else bands.push({ tier, members: [entry] })
+  }
+  return bands
+}

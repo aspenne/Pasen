@@ -43,13 +43,9 @@ export function CustomScoreboard({
 }) {
   const verdict =
     team.won === null ? null : team.won ? (
-      <span className="cut-plate display bg-win/15 px-3 py-0.5 text-[12px] font-bold uppercase tracking-[0.14em] text-win">
-        Victory
-      </span>
+      <span className="text-[15px] font-bold text-win">Won</span>
     ) : (
-      <span className="cut-plate display bg-loss/15 px-3 py-0.5 text-[12px] font-bold uppercase tracking-[0.14em] text-loss">
-        Defeat
-      </span>
+      <span className="text-[15px] font-bold text-loss">Lost</span>
     )
 
   const taken = OBJECTIVES.filter(([key]) => team.objectives[key] > 0)
@@ -62,38 +58,33 @@ export function CustomScoreboard({
      * that should give.
      */
     <section
-      className={`@container min-w-0 border-l-[3px] bg-panel ${
-        team.won === null ? 'border-l-line-strong' : team.won ? 'border-l-win' : 'border-l-loss'
-      }`}
+      className="@container min-w-0 rounded-[12px] bg-panel px-5 pt-4 pb-2"
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pt-3.5 pb-2.5">
-        <h2 className="display text-[17px] font-bold uppercase tracking-[0.06em] text-ink">
+      <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <h2 className="text-[19px] font-bold text-ink">
           {SIDE_NAMES[team.side]}
         </h2>
         {verdict}
-        <span className="display tnum ml-auto text-[22px] font-bold text-ink">
-          {team.kills}
-          <span className="ml-1 font-sans text-[11px] font-normal text-ink-dim">kills</span>
-        </span>
+        <span className="tnum ml-auto text-[15px] font-bold text-ink">{team.kills} kills</span>
       </header>
 
       {taken.length > 0 && (
-        <p className="tnum flex flex-wrap gap-x-3 px-4 pb-2.5 text-[11px] text-ink-dim">
+        <p className="tnum flex flex-wrap gap-x-5 pt-1 pb-2 text-[14px] font-medium text-ink-muted">
           {taken.map(([key, label]) => (
             <span key={key}>
-              <span className="text-ink-muted">{team.objectives[key]}</span> {label}
+              {team.objectives[key]} {label}
             </span>
           ))}
         </p>
       )}
 
-      <ul className="divide-y divide-line border-t border-line">
+      <ul className="mt-1 divide-y divide-line">
         {team.players.map((player) => {
           const multikill = MULTIKILLS[player.bestMultikill]
           return (
             <li
               key={`${player.riotId}-${player.championName}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5"
+              className="flex min-h-[58px] flex-wrap items-center gap-x-4 gap-y-1.5 py-2"
             >
               <ChampionIcon
                 championId={player.championId}
@@ -115,7 +106,7 @@ export function CustomScoreboard({
                       params={{ group: groupSlug, member: player.memberSlug }}
                       // A player opened from the customs opens on their customs.
                       search={{ scope: CUSTOM_SCOPE }}
-                      className="display truncate text-[15px] font-semibold text-ink transition-colors hover:text-accent"
+                      className="truncate text-[15px] font-semibold text-ink transition-colors hover:text-link"
                     >
                       {player.displayName ?? player.name}
                     </Link>
@@ -139,7 +130,7 @@ export function CustomScoreboard({
                     </span>
                   )}
                 </div>
-                <div className="truncate text-[11px] text-ink-dim">
+                <div className="truncate text-[13px] font-medium text-ink-muted">
                   {player.isBot ? 'Bot' : player.championName}
                   {positionLabel(player.position) && ` · ${positionLabel(player.position)}`}
                   {` · level ${player.level}`}
@@ -153,10 +144,10 @@ export function CustomScoreboard({
               </div>
 
               <div className="ml-auto w-[96px] shrink-0 text-right">
-                <div className="display tnum text-[15px] font-bold text-ink">
+                <div className="tnum text-[15px] font-bold text-ink">
                   {player.kills} / {player.deaths} / {player.assists}
                 </div>
-                <div className="tnum text-[11px] text-ink-dim">
+                <div className="tnum text-[13px] font-medium text-ink-muted">
                   {kda(player.kills, player.deaths, player.assists)} · {csLine(player.cs, duration)}
                 </div>
               </div>

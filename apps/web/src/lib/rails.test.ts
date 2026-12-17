@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Board, GroupOverview, MemberTotals } from '@/lib/api'
-import { boardLeaders, rosterOrder } from '@/lib/rails'
+import { boardLeaders, rosterOrder, tierBands } from '@/lib/rails'
 
 type Member = GroupOverview['members'][number]
 const member = (slug: string, tier: string | null, lp = 0, rank = 'I', totals: Partial<Member['totals']> = {}) =>
@@ -61,5 +61,16 @@ describe('boardLeaders', () => {
 
   it('keeps everyone on a count board, three at most', () => {
     expect(boardLeaders(board('games'), totals, 5)).toHaveLength(3)
+  })
+})
+
+describe('tierBands', () => {
+  it('bands the roster by tier, highest first, unranked last', () => {
+    const bands = tierBands(
+      [member('a', null), member('b', 'GOLD', 10), member('c', 'MASTER', 200), member('d', 'GOLD', 80)],
+      'ranked_solo'
+    )
+    expect(bands.map((band) => band.tier)).toEqual(['MASTER', 'GOLD', null])
+    expect(bands[1].members.map((entry) => entry.member.slug)).toEqual(['d', 'b'])
   })
 })

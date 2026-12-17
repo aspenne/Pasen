@@ -1,20 +1,36 @@
-import type { CSSProperties } from 'react'
-
 import type { RouletteCard, RouletteSeat, RouletteSide, StaticData } from '@/lib/api'
 import { championCentered } from '@/lib/ddragon'
-import { rankLabel, tierColor } from '@/lib/format'
+import { tierColor, tierCrest } from '@/lib/format'
 import { signed } from '@/lib/ladder'
 import { ROLES, roleIcon } from '@/lib/roulette'
 
-/** The two sides keep League's own colours here, the one place the site uses them. */
-const SIDE_COLOR: Record<RouletteSide, string> = { blue: '#4f8cff', red: '#ff5a4a' }
-
 type Role = (typeof ROLES)[number]
+
+const APEX = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER'])
+
+/** "Grandmaster 1929 LP", "Platinum III 49 LP", or null when unranked. */
+export function cardRank(card: Pick<RouletteCard, 'tier' | 'rank' | 'leaguePoints'>): string | null {
+  if (!card.tier) return null
+  const upper = card.tier.toUpperCase()
+  const name = upper.charAt(0) + upper.slice(1).toLowerCase()
+  return `${APEX.has(upper) ? name : `${name} ${card.rank ?? ''}`.trim()} ${card.leaguePoints ?? 0} LP`
+}
+
+function RankLine({ card }: { card: RouletteCard }) {
+  const label = cardRank(card)
+  const crest = tierCrest(card.tier)
+  return (
+    <span className="flex items-center justify-center gap-[7px] text-[14px] font-medium text-ink-muted">
+      {crest && <img src={crest} alt="" aria-hidden width={18} height={18} className="size-[18px]" />}
+      {label ?? 'Unranked'}
+    </span>
+  )
+}
 
 /**
  * One player of the lobby, face down until their role is drawn, then turned
- * over: a compact version of their profile card - most played champion's
- * art, rank, two numbers - under a large badge with the role they drew.
+ * over: their most played champion's art, the role they drew in a medallion,
+ * their rank and how often they win.
  */
 export function RoleCard({
   side,
@@ -44,24 +60,23 @@ export function RoleCard({
 }) {
   const botChampion = seat?.bot && seat.championId ? staticData?.champions[String(seat.championId)]?.name : undefined
   const name = card?.displayName ?? (botChampion ? `${botChampion} bot` : (seat?.name.split('#')[0] ?? ''))
-  const tag = card?.tag ?? (seat?.bot ? null : (seat?.name.split('#')[1] ?? null))
   const championId = card?.championId ?? (seat?.bot ? seat.championId : null)
   const art = championId ? championCentered(championId) : null
-  const border = card ? tierColor(card.tier) : 'var(--color-line-strong)'
+  const border = card?.tier ? tierColor(card.tier) : 'var(--color-line)'
 
   if (!seat) {
-    // A lane nobody drew turns over like the others, or its place would say which lane is short.
     return (
       <div
         className="roulette-slot h-full"
         data-revealed={revealed}
+        data-side={side}
         aria-label={revealed && role ? `${role.label}: no player` : 'Hidden card'}
       >
         <div className="roulette-card">
           <CardBack />
-          <div className="roulette-face roulette-front flex flex-col items-center justify-center gap-2 border border-dashed border-line-strong bg-ground text-ink-dim">
+          <div className="roulette-face roulette-front flex flex-col items-center justify-center gap-2 border border-dashed border-line-strong bg-ground text-ink-muted">
             {role && <img src={roleIcon(role.icon)} alt="" width={32} height={32} className="opacity-40" />}
-            <span className="text-[12px]">No player</span>
+            <span className="text-[14px] font-medium">No player</span>
           </div>
         </div>
       </div>
@@ -72,88 +87,47 @@ export function RoleCard({
     <div
       className="roulette-slot h-full"
       data-revealed={revealed}
-      style={{ '--side': SIDE_COLOR[side] } as CSSProperties}
+      data-side={side}
       aria-label={
         revealed && role ? `${name}, ${role.label}` : drawn ? 'Hidden card' : `${name}, role not revealed yet`
       }
     >
       <div className="roulette-card">
-        <CardBack
-          name={drawn ? undefined : name}
-          rank={
-            !drawn && card
-              ? {
-                  label: rankLabel({ tier: card.tier, rank: card.rank, leaguePoints: card.leaguePoints ?? 0 }),
-                  color: border,
-                }
-              : undefined
-          }
-        />
+        <CardBack name={drawn ? undefined : name} card={drawn ? undefined : card} />
 
-        <div className="roulette-face roulette-front border bg-panel" style={{ borderColor: border }}>
-          {art && (
-            <img src={art} alt="" className="absolute inset-0 size-full object-cover object-[center_22%]" loading="lazy" />
-          )}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(180deg, rgb(7 12 23 / 0.15) 0%, rgb(7 12 23 / 0) 35%, rgb(7 12 23 / 0.82) 66%, rgb(7 12 23 / 0.97) 100%)',
-            }}
-          />
+        <div className="roulette-face roulette-front flex flex-col border bg-panel" style={{ borderColor: border }}>
+          <div className="relative h-[58%] shrink-0 overflow-hidden bg-panel-raised">
+            {art && (
+              <img src={art} alt="" className="absolute inset-0 size-full object-cover object-[center_22%]" loading="lazy" />
+            )}
+            {gap !== null && (
+              <span
+                aria-label={`${Math.abs(gap)} LP ${gap >= 0 ? 'above' : 'below'} the lane opponent`}
+                className="tnum absolute top-2.5 right-2.5 z-10 flex h-[26px] items-center rounded-[6px] bg-nav px-[9px] text-[14px] font-semibold text-ink"
+              >
+                {signed(gap)} LP
+              </span>
+            )}
+          </div>
 
-          {gap !== null && (
-            <span
-              aria-label={`${Math.abs(gap)} LP ${gap >= 0 ? 'above' : 'below'} the lane opponent`}
-              className={`display tnum absolute right-2 top-2 z-10 rounded-[4px] bg-ground/85 px-1.5 py-0.5 text-[12px] font-semibold ${
-                gap > 0 ? 'text-win' : gap < 0 ? 'text-loss' : 'text-ink-muted'
-              }`}
-            >
-              {signed(gap)} LP
+          {role && (
+            <span className="roulette-badge relative z-10 mx-auto -mt-8 flex size-[60px] shrink-0 items-center justify-center rounded-full bg-panel">
+              <img src={roleIcon(role.icon)} alt={role.label} width={32} height={32} />
             </span>
           )}
 
-          {role && (
-            <div className="absolute inset-x-0 top-2.5 flex flex-col items-center">
-              <span
-                className="roulette-badge flex size-16 items-center justify-center rounded-full border-2 bg-ground/80"
-                style={{ borderColor: 'var(--side)' }}
-              >
-                <img src={roleIcon(role.icon)} alt={role.label} width={40} height={40} />
-              </span>
-              <span className="display mt-1.5 text-[15px] font-extrabold uppercase tracking-[0.18em] text-ink [text-shadow:0_1px_6px_rgb(7_12_23/0.9)]">
-                {role.label}
-              </span>
-            </div>
-          )}
-
-          <div className="absolute inset-x-0 bottom-0 px-3 pb-3">
-            <div className="display truncate text-[17px] font-bold leading-tight text-ink">
-              {name} {tag && <span className="text-[11px] font-normal text-ink-dim">#{tag}</span>}
-            </div>
+          <div className={`flex min-h-0 flex-1 flex-col items-center gap-1 px-3 text-center ${role ? 'pt-0.5' : 'pt-4'}`}>
+            {role && <span className="text-[15px] font-semibold text-ink-muted">{role.label}</span>}
+            <span className="max-w-full truncate text-[18px] font-bold text-ink">{name}</span>
             {card ? (
               <>
-                <div className="truncate text-[11.5px]" style={{ color: border }}>
-                  {rankLabel({ tier: card.tier, rank: card.rank, leaguePoints: card.leaguePoints ?? 0 })}
-                </div>
-                <dl className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] border border-line bg-line">
-                  <div className="bg-panel/90 px-2 py-1">
-                    <dt className="text-[9.5px] uppercase tracking-[0.12em] text-ink-dim">Win rate</dt>
-                    <dd className={`display tnum text-[14px] font-semibold ${card.winRate >= 50 ? 'text-win' : 'text-loss'}`}>
-                      {card.winRate}%
-                    </dd>
-                  </div>
-                  <div className="bg-panel/90 px-2 py-1">
-                    <dt className="text-[9.5px] uppercase tracking-[0.12em] text-ink-dim">Games</dt>
-                    <dd className="display tnum text-[14px] font-semibold text-ink">{card.games}</dd>
-                  </div>
-                </dl>
-                {card.championName && (
-                  <div className="mt-1.5 truncate text-[11px] text-ink-muted">Most played · {card.championName}</div>
-                )}
+                <RankLine card={card} />
+                <span className="text-[13px] font-medium text-ink-muted">
+                  {card.winRate}% of {card.games} games won
+                </span>
               </>
             ) : (
-              <div className="text-[11.5px] text-ink-dim">{seat.bot ? 'Bot' : 'Not on Pasen'}</div>
+              <span className="text-[14px] font-medium text-ink-muted">{seat.bot ? 'Bot' : 'Not on Pasen'}</span>
             )}
           </div>
         </div>
@@ -162,20 +136,21 @@ export function RoleCard({
   )
 }
 
-/** The face-down side: the mark, a question, and - before any draw - who it is and their rank. */
-function CardBack({ name, rank }: { name?: string; rank?: { label: string; color: string } }) {
+/** The face-down side: a question mark, and - before any draw - who it is and their rank. */
+function CardBack({ name, card }: { name?: string; card?: RouletteCard }) {
   return (
-    <div className="roulette-face flex flex-col items-center justify-center gap-2.5 border border-line-strong bg-panel">
-      <span className="display text-[14px] font-bold tracking-[0.3em] text-accent">PASEN</span>
-      <span className="display flex size-12 items-center justify-center rounded-full border border-dashed border-line-strong text-[22px] text-ink-dim">
-        ?
-      </span>
-      {name && <span className="px-2 text-center text-[12px] text-ink-muted">{name}</span>}
-      {rank && (
-        <span className="px-2 text-center text-[11.5px]" style={{ color: rank.color }}>
-          {rank.label}
+    <div className="roulette-face border border-line bg-panel p-3">
+      <div className="relative flex size-full flex-col items-center rounded-[7px] border border-line">
+        <span className="mt-[28%] flex size-[72px] shrink-0 items-center justify-center rounded-full bg-panel-raised text-[30px] font-bold text-ink-muted">
+          ?
         </span>
-      )}
+        {name && (
+          <span className="mt-auto mb-[14%] flex max-w-full flex-col items-center gap-1.5 px-2 text-center">
+            <span className="max-w-full truncate text-[18px] font-bold text-ink">{name}</span>
+            {card && <RankLine card={card} />}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

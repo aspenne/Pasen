@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { SITE_SCOPE } from '@pasen/shared'
+import { Gamepad2Icon } from 'lucide-react'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type GroupCard, type StaticData } from '@/lib/api'
@@ -27,105 +28,97 @@ function FrontPage() {
     refetchInterval: 60_000,
   })
 
+  const { data: session } = useQuery({ queryKey: ['session'], queryFn: api.session })
+
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <header className="border-b border-line">
-        <div className="mx-auto max-w-5xl px-4 py-3">
-          <span className="text-[13px] tracking-[0.14em] text-accent">PASEN</span>
-        </div>
-      </header>
+      <div className="mx-auto flex max-w-[1120px] flex-col px-5 py-7 sm:px-8">
+        <header className="flex items-center justify-between gap-4">
+          <span className="text-[28px] font-bold text-ink">Pasen</span>
+          <Link
+            to="/account"
+            className="flex h-10 items-center rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
+          >
+            {session?.authenticated ? 'Account' : 'Sign in'}
+          </Link>
+        </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">
-        <div className="space-y-2">
-          <h1 className="display text-[34px] font-bold uppercase leading-none tracking-[0.03em] text-ink">
-            Groups
-          </h1>
-          <p className="max-w-[60ch] text-[14px] text-ink-muted">
-            League of Legends stats for groups of friends: who played today, who is in a game now,
-            and how the customs went.
-          </p>
-        </div>
-
-        {isPending ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Skeleton className="h-[168px]" />
+        <main className="flex flex-col gap-7 pt-16 sm:pt-24">
+          <div className="flex flex-col gap-2.5">
+            <h1 className="text-[34px] leading-tight font-bold text-ink">Groups</h1>
+            <p className="max-w-[620px] text-[17px] leading-[1.45] font-medium text-ink-muted">
+              League of Legends stats for groups of friends: who played today, who is in a game now, and how the
+              customs went.
+            </p>
           </div>
-        ) : isError || !data ? (
-          <p className="border-l-2 border-loss bg-panel px-4 py-3 text-[13px] text-ink-muted">
-            Could not load the groups. Reload the page in a moment.
-          </p>
-        ) : data.groups.length === 0 ? (
-          <p className="bg-panel px-4 py-3 text-[13px] text-ink-muted">No group yet.</p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {data.groups.map((group) => (
-              <li key={group.slug}>
-                <GroupTile group={group} staticData={staticData} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </main>
+
+          {isPending ? (
+            <Skeleton className="h-[96px] rounded-[12px]" />
+          ) : isError || !data ? (
+            <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+              Could not load the groups. Reload the page in a moment.
+            </p>
+          ) : data.groups.length === 0 ? (
+            <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">No group yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-3.5">
+              {data.groups.map((group) => (
+                <li key={group.slug}>
+                  <GroupTile group={group} staticData={staticData} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </main>
+      </div>
     </div>
   )
 }
 
 function GroupTile({ group, staticData }: { group: GroupCard; staticData: StaticData | undefined }) {
   const faces = group.members.slice(0, FACES)
-  const more = group.members.length - faces.length
 
   return (
     <Link
       to="/$group"
       params={{ group: group.slug }}
       search={{ scope: SITE_SCOPE }}
-      className="group/tile flex h-full flex-col gap-4 border border-line bg-panel px-5 py-5 transition-colors hover:border-line-strong hover:bg-panel-raised focus-visible:border-accent"
+      className="group/tile flex flex-wrap items-center justify-between gap-x-5 gap-y-4 rounded-[12px] bg-panel px-6 py-[22px] transition-colors hover:bg-panel-raised"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="display min-w-0 truncate text-[26px] font-bold uppercase leading-none tracking-[0.04em] text-ink">
-          {group.name}
-        </h2>
-        <span className="shrink-0 text-[12px] text-ink-dim transition-colors group-hover/tile:text-accent">
-          Open →
-        </span>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h2 className="truncate text-[22px] font-bold text-ink">{group.name}</h2>
+        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] font-medium text-ink-muted">
+          <li className="tnum">
+            {group.members.length} member{group.members.length === 1 ? '' : 's'}
+          </li>
+          {groupSignals(group).map((signal) => (
+            <SignalItem key={signal.kind} signal={signal} />
+          ))}
+        </ul>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex -space-x-2" aria-hidden>
+      <div className="flex items-center gap-5">
+        <div className="hidden items-center gap-1.5 sm:flex" aria-hidden>
           {faces.map((member) => {
             const src = profileIcon(staticData?.version ?? null, member.profileIconId)
-            return (
-              <span
+            return src ? (
+              <img
                 key={member.slug}
+                src={src}
+                alt=""
                 title={member.displayName}
-                className="block size-8 overflow-hidden rounded-full border-2 border-panel bg-line-strong"
-              >
-                {src ? (
-                  <img src={src} alt="" width={32} height={32} loading="lazy" />
-                ) : (
-                  <span className="flex size-full items-center justify-center text-[10px] text-ink-muted">
-                    {member.displayName.slice(0, 2)}
-                  </span>
-                )}
-              </span>
+                width={40}
+                height={40}
+                loading="lazy"
+                className="size-10 rounded-[10px]"
+              />
+            ) : (
+              <span key={member.slug} className="size-10 rounded-[10px] bg-line-strong" />
             )
           })}
-          {more > 0 && (
-            <span className="tnum flex size-8 items-center justify-center rounded-full border-2 border-panel bg-panel-raised text-[10px] text-ink-muted">
-              +{more}
-            </span>
-          )}
         </div>
-        <span className="tnum text-[12px] text-ink-muted">
-          {group.members.length} member{group.members.length === 1 ? '' : 's'}
-        </span>
+        <span className="flex h-10 items-center rounded-[8px] bg-accent px-4 text-[15px] font-bold text-on-accent">Open</span>
       </div>
-
-      <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1.5 text-[12px]">
-        {groupSignals(group).map((signal) => (
-          <SignalItem key={signal.kind} signal={signal} />
-        ))}
-      </ul>
     </Link>
   )
 }
@@ -133,14 +126,11 @@ function GroupTile({ group, staticData }: { group: GroupCard; staticData: Static
 function SignalItem({ signal }: { signal: GroupSignal }) {
   if (signal.kind === 'live') {
     return (
-      <li className="flex items-center gap-1.5 text-ink">
-        <span aria-hidden className="live-dot inline-block size-[7px] rounded-full bg-loss" />
-        {signal.text}
+      <li className="flex items-center gap-[7px]">
+        <Gamepad2Icon className="size-[17px] text-accent" aria-hidden />
+        {signal.text.replace(' now', '')}
       </li>
     )
   }
-  if (signal.kind === 'fearless') {
-    return <li className="border-l-2 border-accent pl-2 text-ink">{signal.text}</li>
-  }
-  return <li className={`tnum ${signal.kind === 'quiet' ? 'text-ink-dim' : 'text-ink-muted'}`}>{signal.text}</li>
+  return <li className="tnum">{signal.text}</li>
 }

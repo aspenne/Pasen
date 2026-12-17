@@ -3,9 +3,10 @@ import { SITE_SCOPE } from '@pasen/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { KeyRoundIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react'
+import { ArrowLeftIcon, KeyRoundIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react'
 
 import { AccountForms } from '@/components/account/AccountForms'
+import { PageTabs } from '@/components/layout/PageHeader'
 import { CaptureDevices } from '@/components/admin/CaptureDevices'
 import { CustomGames } from '@/components/admin/CustomGames'
 import { MainAccount } from '@/components/admin/MainAccount'
@@ -35,44 +36,84 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api, ApiError, type AdminAccount } from '@/lib/api'
 import { timeAgo } from '@/lib/format'
 
-export const Route = createFileRoute('/admin')({ component: Admin })
+/** The tab is in the URL, so the account menu can open the admin where it is needed. */
+export const Route = createFileRoute('/admin')({
+  validateSearch: (search: Record<string, unknown>): { tab?: AdminTab } =>
+    search.tab === 'users' || search.tab === 'customs' || search.tab === 'devices' || search.tab === 'key'
+      ? { tab: search.tab }
+      : {},
+  component: Admin,
+})
 
 const DEFAULT_GROUP = import.meta.env.VITE_DEFAULT_GROUP ?? 'arigafion'
 
+type AdminTab = 'users' | 'customs' | 'devices' | 'key'
+
+const ADMIN_TABS: { key: AdminTab | undefined; label: string }[] = [
+  { key: undefined, label: 'Accounts' },
+  { key: 'users', label: 'Users' },
+  { key: 'customs', label: 'Customs' },
+  { key: 'devices', label: 'Devices' },
+  { key: 'key', label: 'API key' },
+]
+
 function Admin() {
   const session = useQuery({ queryKey: ['session'], queryFn: api.session })
+  const { tab } = Route.useSearch()
 
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <div className="flex items-baseline gap-4">
-            <span className="text-[13px] tracking-[0.14em] text-accent">PASEN ADMIN</span>
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-[18px] px-5 py-7 sm:px-8">
+        <header className="flex items-center justify-between gap-4">
+          <Link to="/" className="text-[28px] font-bold text-ink">
+            Pasen
+          </Link>
+          <div className="flex items-center gap-4">
             {/* The session is a cookie: the site reads it too, so going back costs no sign-in. */}
             <Link
               to="/$group"
               params={{ group: DEFAULT_GROUP }}
               search={{ scope: SITE_SCOPE }}
-              className="tap inline-flex items-center text-[12px] text-ink-dim transition-colors hover:text-ink"
+              className="flex h-10 items-center gap-2 text-[15px] font-medium text-ink-muted transition-colors hover:text-ink"
             >
-              ← Back to the site
+              <ArrowLeftIcon className="size-[17px]" aria-hidden />
+              Back to the site
             </Link>
+            {session.data?.authenticated && <SignOut email={session.data.email} />}
           </div>
-          {session.data?.authenticated && <SignOut email={session.data.email} />}
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-6">
-        {session.isPending ? (
-          <Skeleton className="h-32 w-full" />
-        ) : session.data?.admin ? (
-          <Console self={session.data.email} />
-        ) : session.data?.authenticated ? (
-          <NotAnAdmin />
-        ) : (
-          <AccountForms />
-        )}
-      </main>
+        {session.data?.admin ? (
+          <>
+            <div className="flex flex-col gap-1 pt-6">
+              <h1 className="text-[28px] leading-tight font-bold text-ink">Admin</h1>
+              <p className="text-[15px] font-medium text-ink-muted">Only admins see these pages</p>
+            </div>
+            <PageTabs
+              label="Admin"
+              tabs={ADMIN_TABS.map((entry) => ({
+                label: entry.label,
+                to: '/admin' as const,
+                search: { tab: entry.key },
+                exact: true,
+                matchSearch: true,
+              }))}
+            />
+          </>
+        ) : null}
+
+        <main className={session.data?.admin ? '' : 'flex justify-center py-16 sm:py-[88px]'}>
+          {session.isPending ? (
+            <Skeleton className="h-32 w-full rounded-[12px]" />
+          ) : session.data?.admin ? (
+            <Console self={session.data.email} tab={tab} />
+          ) : session.data?.authenticated ? (
+            <NotAnAdmin />
+          ) : (
+            <AccountForms />
+          )}
+        </main>
+      </div>
     </div>
   )
 }
@@ -99,7 +140,7 @@ function NotAnAdmin() {
   return (
     <Card className="max-w-sm">
       <CardHeader>
-        <CardTitle className="text-[15px]">This page is for admins</CardTitle>
+        <CardTitle>This page is for admins</CardTitle>
         <CardDescription>
           Your account is a member’s. Ask an admin to give it admin rights.
         </CardDescription>
@@ -113,7 +154,7 @@ function NotAnAdmin() {
   )
 }
 
-function Console({ self }: { self: string | null }) {
+function Console({ self, tab }: { self: string | null; tab?: AdminTab }) {
   const status = useQuery({
     queryKey: ['admin-status'],
     queryFn: api.adminStatus,
@@ -125,14 +166,17 @@ function Console({ self }: { self: string | null }) {
   if (!status.data) return <p className="text-[13px] text-loss">Could not load status.</p>
 
   return (
-    <div className="space-y-6">
-      <RiotKeyCard status={status.data.riotKey} budget={status.data.budget} />
-      <AddAccountCard accounts={status.data.accounts} />
-      {/* Above the accounts: a handful of rows, where thirty accounts would bury it. */}
-      <Users accounts={status.data.accounts} self={self} />
-      <AccountsCard accounts={status.data.accounts} />
-      <CustomGames group={DEFAULT_GROUP} />
-      <CaptureDevices group={DEFAULT_GROUP} />
+    <div className="flex flex-col gap-[18px]">
+      {tab === undefined && (
+        <>
+          <AddAccountCard accounts={status.data.accounts} />
+          <AccountsCard accounts={status.data.accounts} />
+        </>
+      )}
+      {tab === 'users' && <Users accounts={status.data.accounts} self={self} />}
+      {tab === 'customs' && <CustomGames group={DEFAULT_GROUP} />}
+      {tab === 'devices' && <CaptureDevices group={DEFAULT_GROUP} />}
+      {tab === 'key' && <RiotKeyCard status={status.data.riotKey} budget={status.data.budget} />}
     </div>
   )
 }
@@ -160,7 +204,7 @@ function RiotKeyCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-[14px]">
+        <CardTitle className="flex items-center gap-2">
           <KeyRoundIcon className="size-4 text-accent" aria-hidden />
           Riot API key
         </CardTitle>
@@ -249,7 +293,7 @@ function AddAccountCard({ accounts }: { accounts: AdminAccount[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[14px]">Add an account</CardTitle>
+        <CardTitle>Add an account</CardTitle>
       </CardHeader>
 
       <CardContent>
@@ -339,7 +383,7 @@ function AccountsCard({ accounts }: { accounts: AdminAccount[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[14px]">Accounts ({accounts.length})</CardTitle>
+        <CardTitle>Accounts ({accounts.length})</CardTitle>
       </CardHeader>
 
       <CardContent>

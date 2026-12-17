@@ -50,7 +50,7 @@ export function Users({ accounts, self }: { accounts: AdminAccount[]; self: stri
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[14px]">Users ({users.data?.users.length ?? '…'})</CardTitle>
+        <CardTitle>Users ({users.data?.users.length ?? '…'})</CardTitle>
         <CardDescription>
           Anyone can open an account from the site; it starts as a member, who sees what a visitor
           sees. Make someone an admin and they get this page.

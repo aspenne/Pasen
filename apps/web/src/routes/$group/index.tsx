@@ -1,36 +1,28 @@
-import { createFileRoute, useParams, useSearch } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
-import { FeedMatchCard } from '@/components/FeedMatchCard'
-import {
-  DuoTile,
-  FearlessTile,
-  KpiTile,
-  LesTile,
-  SignatureTile,
-  WeekRhythmTile,
-} from '@/components/home/BentoTiles'
-import { DayBoard } from '@/components/home/DayBoard'
-import { GroupHero } from '@/components/home/GroupHero'
+import { useShellTools } from '@/components/layout/shell'
 import { Reveal } from '@/components/Reveal'
-import { Button } from '@/components/ui/button'
+import { DayGameRow } from '@/components/GameRow'
+import { todayIn } from '@/lib/calendar'
+import { BestGame, DayStandingsPanel, LanRoadPanel, bestGame } from '@/components/today/TodayPanels'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api } from '@/lib/api'
+import { api, type LesBoard } from '@/lib/api'
 import { dayStandings } from '@/lib/day'
 import { useStaticData } from '@/lib/ddragon'
-import { memberColor } from '@/lib/format'
 import { signed } from '@/lib/ladder'
 
 /** Enough to show what kind of day it was without scrolling past it. */
-const FEED_PREVIEW = 6
+const FEED_PREVIEW = 5
 
-export const Route = createFileRoute('/$group/')({ component: Dashboard })
-
-/** The group's own today, which is not the browser's if someone is travelling. */
-function todayIn(timezone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date())
-}
+/** The day shown lives in the URL, so a past day can be linked to. */
+export const Route = createFileRoute('/$group/')({
+  validateSearch: (search: Record<string, unknown>): { day?: string } =>
+    typeof search.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.day) ? { day: search.day } : {},
+  component: Dashboard,
+})
 
 function shiftDate(date: string, days: number): string {
   const shifted = new Date(`${date}T12:00:00Z`)
@@ -41,7 +33,10 @@ function shiftDate(date: string, days: number): string {
 function Dashboard() {
   const { group } = useParams({ from: '/$group/' })
   const { scope } = useSearch({ from: '/$group' })
-  const [date, setDate] = useState<string | null>(null)
+  const { day } = Route.useSearch()
+  const navigate = useNavigate({ from: '/$group/' })
+  const setDate = (next: string | null) =>
+    navigate({ search: (prev) => ({ ...prev, day: next ?? undefined }), replace: true })
 
   const { data: staticData } = useStaticData()
   const { data: overview } = useQuery({
@@ -51,7 +46,7 @@ function Dashboard() {
 
   const timezone = overview?.timezone ?? 'Europe/Paris'
   const today = todayIn(timezone)
-  const selected = date ?? today
+  const selected = day && day < today ? day : today
 
   const { data: feed, isPending: feedPending } = useQuery({
     queryKey: ['feed', group, selected, scope],
@@ -60,222 +55,148 @@ function Dashboard() {
     refetchInterval: selected === today ? 60_000 : false,
   })
 
-  const colorFor = useMemo(() => {
-    const colors = new Map(
-      overview?.members.map((member, index) => [
-        member.slug,
-        memberColor(member.accentColor, index),
-      ]) ?? []
-    )
-    return (slug: string) => colors.get(slug) ?? 'var(--color-line-strong)'
-  }, [overview])
-
   /*
-   * A busy evening runs to thirty near-identical cards, which buries everything
+   * A busy evening runs to thirty near-identical rows, which buries everything
    * under them. The day's shape is above; the rest is one click away.
    */
-  const [showAll, setShowAll] = useState(false)
-  const allMatches = feed?.matches ?? []
-  const shownMatches = showAll ? allMatches : allMatches.slice(0, FEED_PREVIEW)
-  const hiddenMatches = allMatches.length - shownMatches.length
+  const [expandedDay, setExpandedDay] = useState<string | null>(null)
+  const showAll = expandedDay === `${selected}:${scope}`
+  // One row per player per game, newest first.
+  const rows = (feed?.matches ?? []).flatMap((match) => match.members.map((member) => ({ match, member })))
+  const shown = showAll ? rows : rows.slice(0, FEED_PREVIEW)
+  const hidden = rows.length - shown.length
 
   const standings = useMemo(() => dayStandings(feed?.matches ?? [], feed?.lp), [feed?.matches, feed?.lp])
   // Only who played: a decaying account nobody touched is not part of the day.
   const dayLp = feed?.lp ? standings.reduce((sum, standing) => sum + (standing.lp ?? 0), 0) : null
-
+  const best = useMemo(() => bestGame(feed?.matches ?? []), [feed?.matches])
   const totals = feed?.totals
-  const totalGames = overview?.members.reduce((sum, m) => sum + m.totals.games, 0) ?? 0
 
-  // The champion the roster has played most, for the banner's backdrop.
-  const { data: groupChampions } = useQuery({
-    queryKey: ['group-champions', group, scope],
-    queryFn: () => api.groupChampions(group, { scope }),
-  })
-  const { data: duos } = useQuery({
-    queryKey: ['duos', group, scope],
-    queryFn: () => api.duos(group, { scope }),
-  })
-  const { data: activity } = useQuery({
-    queryKey: ['activity', group, scope],
-    queryFn: () => api.activity(group, { scope }),
-  })
-  // Same key as the customs page, so following the link opens on a warm cache.
-  const { data: customs } = useQuery({
-    queryKey: ['customs', group],
-    queryFn: () => api.customGames(group),
-  })
-  // Same key as the fearless page; the banner only shows while a night runs.
-  const { data: fearless } = useQuery({
-    queryKey: ['fearless', group],
-    queryFn: () => api.fearless(group),
-    refetchInterval: 60_000,
-  })
   // Same keys as the LAN pages.
-  const { data: les } = useQuery({ queryKey: ['lan-event', group, 'les'], queryFn: () => api.lanEvent(group, 'les') })
   const { data: insalan } = useQuery({
     queryKey: ['lan-event', group, 'insalan'],
     queryFn: () => api.lanEvent(group, 'insalan'),
   })
+  const { data: les } = useQuery({ queryKey: ['lan-event', group, 'les'], queryFn: () => api.lanEvent(group, 'les') })
+  const roads = [insalan, les].filter((board): board is LesBoard => Boolean(board && !board.event.finished))
 
-  const nameOf = (slug: string) =>
-    overview?.members.find((member) => member.slug === slug)?.displayName ?? slug
-  const topChampionId = groupChampions?.champions[0]?.championId
-  /** The day's most striking line, which the hero names on its own art. */
-  const standout = useMemo(() => {
-    const all = feed?.matches.flatMap((match) => match.members) ?? []
-    if (all.length === 0) return null
+  const shell = useShellTools()
 
-    return all.reduce((best, member) => {
-      const ratio = (member.kills + member.assists) / Math.max(member.deaths, 1)
-      const bestRatio = (best.kills + best.assists) / Math.max(best.deaths, 1)
-      return ratio > bestRatio ? member : best
-    })
-  }, [feed])
-
-  const lastCustom = customs?.games[0]
+  const summary = totals
+    ? totals.games === 0
+      ? selected === today
+        ? 'Nobody has played yet today.'
+        : 'Nobody played that day.'
+      : [
+          `${totals.games} ${totals.games === 1 ? 'game' : 'games'} on ${totals.championsPlayed} ${
+            totals.championsPlayed === 1 ? 'champion' : 'champions'
+          }`,
+          `${totals.wins} won`,
+          `${totals.losses} lost`,
+          ...(totals.remakes ? [`${totals.remakes} remade`] : []),
+          ...(dayLp !== null ? [`${signed(dayLp)} LP`] : []),
+        ].join(', ')
+    : null
 
   return (
-    <div className="space-y-6">
-      {/* The day at a glance, a tile each; the games themselves run full width below. */}
-      <div className="@container">
-        <div className="grid grid-cols-2 gap-3 @[640px]:grid-cols-4">
-          <GroupHero
-            className="col-span-full @[640px]:col-span-2 @[640px]:row-span-2"
-            name={overview?.name ?? group}
-            dateLabel={selected === today ? 'today' : selected}
-            totals={totals}
-            groupGames={totalGames}
-            members={overview?.members.length ?? 0}
-            standout={
-              standout
-                ? {
-                    displayName: standout.displayName,
-                    championId: standout.championId,
-                    championName: standout.championName,
-                    kills: standout.kills,
-                    deaths: standout.deaths,
-                    assists: standout.assists,
-                  }
-                : null
-            }
-            backdropChampionId={topChampionId}
+    <div className="grid gap-7 min-[1200px]:-mr-7 min-[1200px]:-mb-7 min-[1200px]:grid-cols-[minmax(0,1fr)_312px]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[28px] leading-tight font-bold text-ink">{dayTitle(selected)}</h1>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Previous day"
+                onClick={() => setDate(shiftDate(selected, -1))}
+                className="tap flex size-10 items-center justify-center rounded-[8px] bg-panel text-ink hover:bg-panel-raised"
+              >
+                <ChevronLeftIcon className="size-[18px]" aria-hidden />
+              </button>
+              <button
+                type="button"
+                aria-label="Next day"
+                disabled={selected >= today}
+                onClick={() => {
+                  const next = shiftDate(selected, 1)
+                  setDate(next >= today ? null : next)
+                }}
+                className="tap flex size-10 items-center justify-center rounded-[8px] bg-panel text-ink hover:bg-panel-raised disabled:opacity-45 disabled:hover:bg-panel"
+              >
+                <ChevronRightIcon className="size-[18px]" aria-hidden />
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5">
+            {shell?.queue}
+            <span className="hidden min-[900px]:contents min-[1200px]:hidden">{shell?.search}</span>
+          </div>
+        </header>
+
+        {summary && <p className="text-[16px] font-medium text-ink-muted">{summary}</p>}
+
+        {best && (
+          <BestGame
+            match={best.match}
+            member={best.member}
             staticData={staticData}
+            lp={feed?.lp ? (feed.lp[best.member.memberSlug] ?? 0) : null}
           />
+        )}
 
-          {les && !les.event.finished && <LesTile board={les} group={group} scope={scope} />}
-          {insalan && !insalan.event.finished && <LesTile board={insalan} group={group} scope={scope} />}
-          <FearlessTile board={fearless} lastCustom={lastCustom} group={group} scope={scope} />
+        {feedPending ? (
+          <Skeleton className="h-[360px] rounded-[12px]" />
+        ) : rows.length > 0 ? (
+          <section aria-label="Games" className="rounded-[12px] bg-panel pt-1 pr-[18px] pb-1.5 pl-4">
+            <Reveal token={`${selected}:${scope}`} className="divide-y divide-line">
+              {shown.map(({ match, member }) => (
+                <DayGameRow
+                  key={`${match.matchId}:${member.memberSlug}`}
+                  match={match}
+                  member={member}
+                  staticData={staticData}
+                  group={group}
+                  scope={scope}
+                  timezone={timezone}
+                />
+              ))}
+            </Reveal>
+            {hidden > 0 && (
+              <button
+                type="button"
+                onClick={() => setExpandedDay(`${selected}:${scope}`)}
+                className="flex h-10 items-center gap-2 text-[15px] font-semibold text-link hover:text-ink"
+              >
+                Show {hidden} more {hidden === 1 ? 'game' : 'games'}
+                <ChevronDownIcon className="size-[17px]" aria-hidden />
+              </button>
+            )}
+          </section>
+        ) : null}
 
-          <KpiTile
-            title="Win rate"
-            value={`${totals?.winRate ?? 0}%`}
-            detail={`${totals?.wins ?? 0}W ${totals?.losses ?? 0}L${totals?.remakes ? ` ${totals.remakes}R` : ''}${dayLp !== null && standings.length > 0 ? ` · ${signed(dayLp)} LP` : ''} ${selected === today ? 'today' : 'that day'}`}
-            tone={(totals?.games ?? 0) === 0 ? 'text-ink' : (totals?.winRate ?? 0) >= 50 ? 'text-win' : 'text-loss'}
-          />
-          <KpiTile
-            title="Champions"
-            value={totals?.championsPlayed ?? 0}
-            detail={`played ${selected === today ? 'today' : 'that day'}`}
-          />
-
-          {activity && <WeekRhythmTile days={activity.days} />}
-          {duos?.pairs[0] && <DuoTile pair={duos.pairs[0]} nameOf={nameOf} group={group} scope={scope} />}
-          {groupChampions && groupChampions.champions.length > 0 && (
-            <SignatureTile
-              champions={groupChampions.champions}
-              group={group}
-              scope={scope}
-              staticData={staticData}
-              span={duos?.pairs[0] ? 2 : 4}
-            />
-          )}
-        </div>
+        {rows.length > 0 && <p className="text-[13px] font-medium text-ink-muted">Times in {timezone}</p>}
       </div>
 
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-[13px] text-ink">
-            {selected === today ? 'Today' : selected}
-          </h2>
-          <div className="flex items-center gap-1 text-[11px]">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="tap"
-              onClick={() => setDate(shiftDate(selected, -1))}
-            >
-              ← Previous
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="tap"
-              onClick={() => setDate(null)}
-              disabled={selected === today}
-            >
-              Today
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="tap"
-              onClick={() => setDate(shiftDate(selected, 1))}
-              disabled={selected >= today}
-            >
-              Next →
-            </Button>
+      <aside className="flex flex-col gap-7 rounded-[12px] bg-panel p-6 min-[1200px]:-mt-7 min-[1200px]:min-h-[calc(100vh-0px)] min-[1200px]:rounded-none min-[1200px]:py-7 min-[1200px]:pr-7 min-[1200px]:pl-6">
+        <div className="hidden min-[1200px]:block [&>button]:w-full [&>button]:bg-panel-raised">{shell?.search}</div>
+        <DayStandingsPanel standings={standings} group={group} scope={scope} staticData={staticData} />
+        {roads.map((board) => (
+          <div key={board.event.key} className="flex flex-col gap-7">
+            <hr className="border-line" />
+            <LanRoadPanel board={board} group={group} scope={scope} />
           </div>
-        </div>
-
-        <DayBoard
-          standings={standings}
-          group={group}
-          scope={scope}
-          colorFor={colorFor}
-          staticData={staticData}
-        />
-      </section>
-
-      <section className="space-y-2">
-        {feedPending && (
-          <>
-            <Skeleton className="h-[120px]" />
-            <Skeleton className="h-[120px]" />
-          </>
-        )}
-
-        {feed?.matches.length === 0 && (
-          <p className="border-l-2 border-line-strong bg-panel px-4 py-3 text-[13px] text-ink-muted">
-            {selected === today
-              ? 'Nobody has played yet today.'
-              : `No games on ${selected}.`}
-          </p>
-        )}
-
-        <Reveal token={`${selected}:${scope}`} className="space-y-2">
-          {shownMatches.map((match) => (
-            <FeedMatchCard
-              key={match.matchId}
-              match={match}
-              staticData={staticData}
-              groupSlug={group}
-              timezone={timezone}
-              colorFor={colorFor}
-              scope={scope}
-            />
-          ))}
-        </Reveal>
-
-        {hiddenMatches > 0 && (
-          <Button variant="outline" className="tap mt-2 w-full" onClick={() => setShowAll(true)}>
-            See the {hiddenMatches} other {hiddenMatches === 1 ? 'game' : 'games'}
-          </Button>
-        )}
-      </section>
-
-      {feed && feed.matches.length > 0 && (
-        <p className="text-[11px] text-ink-dim">All queues · times in {timezone}</p>
-      )}
+        ))}
+      </aside>
     </div>
   )
+}
+
+/** "Tuesday 15 December", for a date written 2026-12-15. */
+function dayTitle(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
 }

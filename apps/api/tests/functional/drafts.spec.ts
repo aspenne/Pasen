@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 
 import CustomGame from '#models/custom_game'
+import Draft from '#models/draft'
 import FearlessNight from '#models/fearless_night'
 import User from '#models/user'
 import { seedChampions, seedGroup } from '#tests/helpers'
@@ -206,5 +207,55 @@ test.group('Drafts', (group) => {
       .map((r) => r.status())
       .sort()
     assert.deepEqual(statuses, [201, 409, 409])
+  })
+
+  test('a coin toss: everyone sees the same flip, then the winner sits down first', async ({ client, assert }) => {
+    await setup()
+    const { id } = (await client.post(BASE)).body()
+
+    const called = await client.post(`${BASE}/${id}/toss`).json({ call: 'heads' })
+    called.assertStatus(201)
+    const caller = called.body().token as string
+    assert.isString(caller)
+    const { toss } = (await client.get(`${BASE}/current`)).body()
+    assert.equal(toss.call, 'heads')
+    assert.include(['heads', 'tails'], toss.result)
+    assert.notInclude(JSON.stringify(toss), caller)
+
+    // One call per draft.
+    ;(await client.post(`${BASE}/${id}/toss`).json({ call: 'tails' })).assertStatus(409)
+    // Nobody sits while the coin is in the air.
+    ;(await client.post(`${BASE}/${id}/seats`).json({ side: 'blue' })).assertStatus(409)
+
+    // The caller wins: only they may sit down first.
+    await Draft.query().where('id', id).update({ tossResult: 'heads', tossLandsAt: DateTime.now().minus({ seconds: 1 }) })
+    ;(await client.post(`${BASE}/${id}/seats`).json({ side: 'blue' })).assertStatus(403)
+    const winner = await client.post(`${BASE}/${id}/seats`).header('x-draft-toss', caller).json({ side: 'red' })
+    winner.assertStatus(201)
+    // The other side is then anyone's.
+    ;(await client.post(`${BASE}/${id}/seats`).json({ side: 'blue' })).assertStatus(201)
+  })
+
+  test('when the caller loses the toss, the other captain chooses first', async ({ client }) => {
+    await setup()
+    const { id } = (await client.post(BASE)).body()
+    const caller = (await client.post(`${BASE}/${id}/toss`).json({ call: 'heads' })).body().token as string
+    await Draft.query().where('id', id).update({ tossResult: 'tails', tossLandsAt: DateTime.now().minus({ seconds: 1 }) })
+
+    ;(await client.post(`${BASE}/${id}/seats`).header('x-draft-toss', caller).json({ side: 'blue' })).assertStatus(403)
+    ;(await client.post(`${BASE}/${id}/seats`).json({ side: 'blue' })).assertStatus(201)
+  })
+
+  test('the caller can call the toss off while nobody has sat down', async ({ client, assert }) => {
+    await setup()
+    const { id } = (await client.post(BASE)).body()
+    const caller = (await client.post(`${BASE}/${id}/toss`).json({ call: 'tails' })).body().token as string
+
+    ;(await client.delete(`${BASE}/${id}/toss`)).assertStatus(403)
+    ;(await client.delete(`${BASE}/${id}/toss`).header('x-draft-toss', caller)).assertStatus(204)
+    assert.isNull((await client.get(`${BASE}/current`)).body().toss)
+    ;(await client.post(`${BASE}/${id}/seats`).json({ side: 'blue' })).assertStatus(201)
+    // Once a captain sits, the coin can no longer be called.
+    ;(await client.post(`${BASE}/${id}/toss`).json({ call: 'heads' })).assertStatus(409)
   })
 })
