@@ -9,6 +9,8 @@ const userPatch = vine.compile(
     role: vine.enum(USER_ROLES).optional(),
     // null unlinks the account from its player.
     memberSlug: vine.string().nullable().optional(),
+    // Turns down the player the account asked to be, leaving its link as it is.
+    declineRequest: vine.boolean().optional(),
   })
 )
 
@@ -20,6 +22,8 @@ function present(user: User) {
     role: user.role,
     memberSlug: user.member?.slug ?? null,
     memberName: user.member?.displayName ?? null,
+    requestedMemberSlug: user.requestedMember?.slug ?? null,
+    requestedMemberName: user.requestedMember?.displayName ?? null,
     createdAt: user.createdAt.toISO(),
   }
 }
@@ -27,7 +31,10 @@ function present(user: User) {
 /** Who has an account, what they may do, and which player they are. */
 export default class UsersController {
   async index({ response }: HttpContext) {
-    const users = await User.query().preload('member').orderBy('created_at', 'asc')
+    const users = await User.query()
+      .preload('member')
+      .preload('requestedMember')
+      .orderBy('created_at', 'asc')
     return response.ok({ users: users.map(present) })
   }
 
@@ -49,9 +56,13 @@ export default class UsersController {
         if (!member) return response.unprocessableEntity({ message: 'No player with that slug.' })
         user.memberId = member.id
       }
+      // Whatever the account asked for, an admin has now decided who it is.
+      user.requestedMemberId = null
     }
+    if (payload.declineRequest) user.requestedMemberId = null
     await user.save()
     await user.load('member')
+    await user.load('requestedMember')
 
     return response.ok(present(user))
   }

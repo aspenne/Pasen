@@ -64,8 +64,12 @@ router
     router.get('/groups/:slug/drafts/current', [DraftsController, 'current'])
     router.get('/groups/:slug/drafts', [DraftsController, 'index'])
     router.post('/groups/:slug/drafts', [DraftsController, 'store'])
-    router.post('/groups/:slug/drafts/:id/seats', [DraftsController, 'takeSeat']).where('id', /^\d+$/)
-    router.delete('/groups/:slug/drafts/:id/seats/:side', [DraftsController, 'leaveSeat']).where('id', /^\d+$/)
+    router
+      .post('/groups/:slug/drafts/:id/seats', [DraftsController, 'takeSeat'])
+      .where('id', /^\d+$/)
+    router
+      .delete('/groups/:slug/drafts/:id/seats/:side', [DraftsController, 'leaveSeat'])
+      .where('id', /^\d+$/)
     router.put('/groups/:slug/drafts/:id/hover', [DraftsController, 'hover']).where('id', /^\d+$/)
     router.post('/groups/:slug/drafts/:id/actions', [DraftsController, 'act']).where('id', /^\d+$/)
     router.post('/groups/:slug/drafts/:id/undo', [DraftsController, 'undo']).where('id', /^\d+$/)
@@ -90,6 +94,15 @@ router
     router.post('/admin/session', [SessionController, 'store'])
     router.delete('/admin/session', [SessionController, 'destroy'])
     router.post('/account', [AccountController, 'store'])
+
+    // What a signed-in member does with their own account.
+    router
+      .group(() => {
+        router.put('/account/password', [AccountController, 'updatePassword'])
+        router.put('/account/player-request', [AccountController, 'requestPlayer'])
+        router.delete('/account/player-request', [AccountController, 'cancelPlayerRequest'])
+      })
+      .use(middleware.auth())
 
     router
       .group(() => {
@@ -121,7 +134,10 @@ router
         router.post('/admin/groups/:slug/fearless', [AdminFearlessController, 'store'])
         router.patch('/admin/fearless/:id', [AdminFearlessController, 'update'])
         router.put('/admin/fearless/:id/champions/:championId', [AdminFearlessController, 'adjust'])
-        router.delete('/admin/fearless/:id/champions/:championId', [AdminFearlessController, 'unadjust'])
+        router.delete('/admin/fearless/:id/champions/:championId', [
+          AdminFearlessController,
+          'unadjust',
+        ])
 
         router.post('/admin/groups/:slug/roulette/draw', [AdminRouletteController, 'draw'])
         router.put('/admin/groups/:slug/roulette/lobby', [AdminRouletteController, 'lobby'])
