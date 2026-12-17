@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { AccountForms } from '@/components/account/AccountForms'
 import { ArrowLeftIcon } from 'lucide-react'
+import { PasswordCard, PlayerLink } from '@/components/account/AccountSettings'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type Session } from '@/lib/api'
 
@@ -55,7 +56,8 @@ function YourAccount({ session }: { session: Session }) {
   })
 
   return (
-    <section className="flex w-full max-w-[440px] flex-col gap-5 rounded-[12px] bg-panel p-7">
+    <div className="flex w-full max-w-[440px] flex-col gap-5">
+    <section className="flex w-full flex-col flex-col gap-5 rounded-[12px] bg-panel p-7">
       <h1 className="text-[26px] font-bold text-ink">{session.fullName ?? 'Your account'}</h1>
       <dl className="divide-y divide-line">
         <div className="flex h-12 items-center justify-between gap-4">
@@ -69,18 +71,7 @@ function YourAccount({ session }: { session: Session }) {
         <div className="flex min-h-12 items-center justify-between gap-4 py-2">
           <dt className="text-[15px] font-medium text-ink-muted">Player</dt>
           <dd className="text-right text-[15px]">
-            {session.memberSlug ? (
-              <Link
-                to="/$group/players/$member"
-                params={{ group: DEFAULT_GROUP, member: session.memberSlug }}
-                search={{ scope: SITE_SCOPE }}
-                className="font-semibold text-link hover:text-ink"
-              >
-                {session.memberName ?? session.memberSlug}
-              </Link>
-            ) : (
-              <span className="font-medium text-ink-muted">Not linked yet: an admin links your account to your player.</span>
-            )}
+            <PlayerLink session={session} group={DEFAULT_GROUP} />
           </dd>
         </div>
       </dl>
@@ -102,5 +93,7 @@ function YourAccount({ session }: { session: Session }) {
         </button>
       </div>
     </section>
+    <PasswordCard />
+    </div>
   )
 }

@@ -11,7 +11,8 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, ApiError, type AdminAccount, type UserRole } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { api, ApiError, type AdminAccount, type UserPatch, type UserRole } from '@/lib/api'
 import { timeAgo } from '@/lib/format'
 
 /** Select items cannot carry an empty value, so "no player" needs a name. */
@@ -25,6 +26,7 @@ const NO_PLAYER = '__none'
 export function Users({ accounts, self }: { accounts: AdminAccount[]; self: string | null }) {
   const queryClient = useQueryClient()
   const users = useQuery({ queryKey: ['admin-users'], queryFn: api.users })
+  const pending = users.data?.users.filter((user) => user.requestedMemberSlug).length ?? 0
 
   // The players, once each, from the tracked accounts.
   const players = [...new Map(accounts.map((account) => [account.memberSlug, account.displayName])).entries()].sort(
@@ -32,7 +34,7 @@ export function Users({ accounts, self }: { accounts: AdminAccount[]; self: stri
   )
 
   const update = useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: { role?: UserRole; memberSlug?: string | null } }) =>
+    mutationFn: ({ id, patch }: { id: number; patch: UserPatch }) =>
       api.updateUser(id, patch),
     onSuccess: (user) => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] })
@@ -50,10 +52,14 @@ export function Users({ accounts, self }: { accounts: AdminAccount[]; self: stri
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Users ({users.data?.users.length ?? '…'})</CardTitle>
+        <CardTitle>
+          Users ({users.data?.users.length ?? '…'})
+          {pending > 0 && <span className="ml-2 text-[14px] font-medium text-link">{pending} waiting for a player link</span>}
+        </CardTitle>
         <CardDescription>
           Anyone can open an account from the site; it starts as a member, who sees what a visitor
-          sees. Make someone an admin and they get this page.
+          sees. Make someone an admin and they get this page. A
+          member can say which player they are; accept it and the account is linked.
         </CardDescription>
       </CardHeader>
 
@@ -98,6 +104,30 @@ export function Users({ accounts, self }: { accounts: AdminAccount[]; self: stri
                         ))}
                       </SelectContent>
                     </Select>
+                    {user.requestedMemberSlug && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="text-accent">Says they are {user.requestedMemberName}</span>
+                        <Button
+                          size="sm"
+                          className="h-6 px-2"
+                          disabled={update.isPending}
+                          onClick={() =>
+                            update.mutate({ id: user.id, patch: { memberSlug: user.requestedMemberSlug } })
+                          }
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2"
+                          disabled={update.isPending}
+                          onClick={() => update.mutate({ id: user.id, patch: { declineRequest: true } })}
+                        >
+                          Decline
+                        </Button>
+                      </div>
+                    )}
                   </TableCell>
 
                   <TableCell className="text-right">

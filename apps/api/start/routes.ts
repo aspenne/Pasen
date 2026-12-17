@@ -93,6 +93,15 @@ router
     router.delete('/admin/session', [SessionController, 'destroy'])
     router.post('/account', [AccountController, 'store'])
 
+    // What a signed-in member does with their own account.
+    router
+      .group(() => {
+        router.put('/account/password', [AccountController, 'updatePassword'])
+        router.put('/account/player-request', [AccountController, 'requestPlayer'])
+        router.delete('/account/player-request', [AccountController, 'cancelPlayerRequest'])
+      })
+      .use(middleware.auth())
+
     router
       .group(() => {
         router.get('/admin/status', [AdminController, 'status'])
@@ -123,7 +132,10 @@ router
         router.post('/admin/groups/:slug/fearless', [AdminFearlessController, 'store'])
         router.patch('/admin/fearless/:id', [AdminFearlessController, 'update'])
         router.put('/admin/fearless/:id/champions/:championId', [AdminFearlessController, 'adjust'])
-        router.delete('/admin/fearless/:id/champions/:championId', [AdminFearlessController, 'unadjust'])
+        router.delete('/admin/fearless/:id/champions/:championId', [
+          AdminFearlessController,
+          'unadjust',
+        ])
 
         router.post('/admin/groups/:slug/roulette/draw', [AdminRouletteController, 'draw'])
         router.put('/admin/groups/:slug/roulette/lobby', [AdminRouletteController, 'lobby'])

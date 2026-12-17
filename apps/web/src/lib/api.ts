@@ -573,6 +573,9 @@ export type Session = {
   admin: boolean
   memberSlug: string | null
   memberName: string | null
+  /** The player this account asked to be, until an admin accepts or declines it. */
+  requestedMemberSlug: string | null
+  requestedMemberName: string | null
 }
 
 export type AdminUser = {
@@ -582,8 +585,12 @@ export type AdminUser = {
   role: UserRole
   memberSlug: string | null
   memberName: string | null
+  requestedMemberSlug: string | null
+  requestedMemberName: string | null
   createdAt: string
 }
+
+export type UserPatch = { role?: UserRole; memberSlug?: string | null; declineRequest?: boolean }
 
 export type AdminAccount = {
   id: number
@@ -925,9 +932,20 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   signOut: () => apiFetch<void>('/api/admin/session', { method: 'DELETE' }),
+  changePassword: (currentPassword: string, password: string) =>
+    apiFetch<void>('/api/account/password', {
+      method: 'PUT',
+      body: JSON.stringify({ currentPassword, password }),
+    }),
+  requestPlayer: (memberSlug: string) =>
+    apiFetch<{ requestedMemberSlug: string; requestedMemberName: string }>('/api/account/player-request', {
+      method: 'PUT',
+      body: JSON.stringify({ memberSlug }),
+    }),
+  cancelPlayerRequest: () => apiFetch<void>('/api/account/player-request', { method: 'DELETE' }),
 
   users: () => apiFetch<{ users: AdminUser[] }>('/api/admin/users'),
-  updateUser: (id: number, patch: { role?: UserRole; memberSlug?: string | null }) =>
+  updateUser: (id: number, patch: UserPatch) =>
     apiFetch<AdminUser>(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
 
   adminStatus: () => apiFetch<AdminStatus>('/api/admin/status'),

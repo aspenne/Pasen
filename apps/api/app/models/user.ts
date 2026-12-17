@@ -39,6 +39,13 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @belongsTo(() => Member)
   declare member: BelongsTo<typeof Member>
 
+  /** The player this account says it is, waiting for an admin to accept it. */
+  @column()
+  declare requestedMemberId: number | null
+
+  @belongsTo(() => Member, { foreignKey: 'requestedMemberId' })
+  declare requestedMember: BelongsTo<typeof Member>
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
