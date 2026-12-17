@@ -3,6 +3,7 @@ import { SITE_SCOPE } from '@pasen/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { AccountForms } from '@/components/account/AccountForms'
+import { PasswordCard, PlayerLink } from '@/components/account/AccountSettings'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -53,46 +54,38 @@ function YourAccount({ session }: { session: Session }) {
   })
 
   return (
-    <Card className="max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-[15px]">{session.fullName ?? 'Your account'}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4 text-[13px]">
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-          <dt className="text-ink-dim">Email</dt>
-          <dd className="truncate text-ink">{session.email}</dd>
+    <div className="space-y-4">
+      <Card className="max-w-sm">
+        <CardHeader>
+          <CardTitle className="text-[15px]">{session.fullName ?? 'Your account'}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-[13px]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+            <dt className="text-ink-dim">Email</dt>
+            <dd className="truncate text-ink">{session.email}</dd>
 
-          <dt className="text-ink-dim">Role</dt>
-          <dd className={session.admin ? 'text-accent' : 'text-ink'}>{session.admin ? 'Admin' : 'Member'}</dd>
+            <dt className="text-ink-dim">Role</dt>
+            <dd className={session.admin ? 'text-accent' : 'text-ink'}>{session.admin ? 'Admin' : 'Member'}</dd>
 
-          <dt className="text-ink-dim">Player</dt>
-          <dd>
-            {session.memberSlug ? (
-              <Link
-                to="/$group/players/$member"
-                params={{ group: DEFAULT_GROUP, member: session.memberSlug }}
-                search={{ scope: SITE_SCOPE }}
-                className="text-ink underline-offset-2 hover:underline"
-              >
-                {session.memberName ?? session.memberSlug}
-              </Link>
-            ) : (
-              <span className="text-ink-muted">Not linked yet: an admin links your account to your player.</span>
+            <dt className="text-ink-dim">Player</dt>
+            <dd>
+              <PlayerLink session={session} group={DEFAULT_GROUP} />
+            </dd>
+          </dl>
+
+          <div className="flex gap-2">
+            {session.admin && (
+              <Button asChild size="sm">
+                <Link to="/admin">Open the admin</Link>
+              </Button>
             )}
-          </dd>
-        </dl>
-
-        <div className="flex gap-2">
-          {session.admin && (
-            <Button asChild size="sm">
-              <Link to="/admin">Open the admin</Link>
+            <Button variant="outline" size="sm" onClick={() => signOut.mutate()}>
+              Sign out
             </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => signOut.mutate()}>
-            Sign out
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          </div>
+        </CardContent>
+      </Card>
+      <PasswordCard />
+    </div>
   )
 }

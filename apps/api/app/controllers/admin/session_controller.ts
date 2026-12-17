@@ -19,7 +19,10 @@ export default class SessionController {
     const authenticated = await guard.check()
 
     const user = guard.user
-    if (user) await user.load('member')
+    if (user) {
+      await user.load('member')
+      await user.load('requestedMember')
+    }
 
     return {
       authenticated,
@@ -30,6 +33,9 @@ export default class SessionController {
       admin: user?.role === 'admin',
       memberSlug: user?.member?.slug ?? null,
       memberName: user?.member?.displayName ?? null,
+      // The player this account asked to be, until an admin answers.
+      requestedMemberSlug: user?.requestedMember?.slug ?? null,
+      requestedMemberName: user?.requestedMember?.displayName ?? null,
     }
   }
 
