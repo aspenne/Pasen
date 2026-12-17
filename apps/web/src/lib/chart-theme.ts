@@ -1,20 +1,19 @@
 /**
  * One theme, read by every chart, so a hue means the same thing everywhere.
  *
- * Gold is the series colour: it ties a chart to the identity without adding a
- * palette of its own. Green and red stay reserved for results, so a chart never
- * has to explain whether its gold means "good".
+ * Periwinkle is the series colour: it ties a chart to the identity without
+ * adding a palette of its own. Green and red stay reserved for results.
  */
 export const CHART = {
   /* The panel is opaque now, so this is simply its value. */
-  surface: '#0d1526',
-  ink: '#eef2fa',
-  inkMuted: '#aab6cc',
-  inkDim: '#7e8ca6',
-  line: '#1b2942',
-  accent: '#ffc247',
-  win: '#43d9a3',
-  loss: '#ff3e29',
+  surface: '#2f3347',
+  ink: '#f1f2fa',
+  inkMuted: '#b8bdd8',
+  inkDim: '#b8bdd8',
+  line: '#3b4059',
+  accent: '#8e9bff',
+  win: '#79dda7',
+  loss: '#ff9d9d',
 } as const
 
 /**
@@ -22,16 +21,16 @@ export const CHART = {
  * rainbow. The lowest step sits almost on the card so an empty day in the
  * activity calendar reads as absence rather than as a small value.
  */
-export const SEQUENTIAL_ACCENT = ['#101a2c', '#44413c', '#7e6a47', '#bc954b', '#ffc247']
+export const SEQUENTIAL_ACCENT = ['#353a52', '#4b527d', '#626aa8', '#7883d4', '#8e9bff']
 
 /**
  * Diverging ramp for polarity, anchored on a neutral midpoint, stepped in OKLab
- * so the two halves move at the same pace. Green and red rather than the gold:
+ * so the two halves move at the same pace. Green and red rather than the key:
  * a duo above or below even is a result, and results wear the result colours.
  * The two ends measure deltaE 16.8 under deuteranopia - the tightest view for
  * this pair, and the reason the red is the saturated one rather than a coral.
  */
-export const DIVERGING_WINRATE = ['#ff3e29', '#904347', '#26304a', '#3a8077', '#43d9a3']
+export const DIVERGING_WINRATE = ['#ff9d9d', '#946b79', '#3d425c', '#58887e', '#79dda7']
 
 /**
  * Thresholds for a win rate, centred on 50 rather than on the data, so the
@@ -53,7 +52,7 @@ export const WIN_RATE_PIECES = [
  */
 export const baseOptions = {
   backgroundColor: 'transparent',
-  textStyle: { color: CHART.inkMuted, fontSize: 12, fontFamily: 'Saira, sans-serif' },
+  textStyle: { color: CHART.inkMuted, fontSize: 13, fontFamily: 'Albert Sans, sans-serif', fontWeight: 500 },
   /*
    * Explicit margins, not containLabel and not outerBounds. ECharts 6
    * deprecated containLabel, and outerBounds only clamps a grid still using its
@@ -61,11 +60,11 @@ export const baseOptions = {
    */
   grid: { left: 40, right: 16, top: 16, bottom: 28 },
   tooltip: {
-    backgroundColor: '#121d33',
+    backgroundColor: '#3d425c',
     borderColor: CHART.line,
     borderWidth: 1,
     padding: [9, 12],
-    textStyle: { color: CHART.ink, fontSize: 13 },
+    textStyle: { color: CHART.ink, fontSize: 14 },
     extraCssText: 'box-shadow: none; border-radius: 6px;',
   },
 }
@@ -73,8 +72,8 @@ export const baseOptions = {
 export const axisStyle = {
   axisLine: { lineStyle: { color: CHART.line } },
   axisTick: { show: false },
-  axisLabel: { color: CHART.inkDim, fontSize: 11 },
-  splitLine: { lineStyle: { color: CHART.line, type: 'dashed' as const } },
+  axisLabel: { color: CHART.inkDim, fontSize: 13, fontWeight: 500 },
+  splitLine: { lineStyle: { color: CHART.line, type: 'solid' as const } },
 }
 
 /**

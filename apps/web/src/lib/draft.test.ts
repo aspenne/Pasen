@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DraftAction } from '@pasen/shared'
 
-import { bansOf, justLocked, lockError, picksByRole, previewLane, seatStillHeld, secondsLeft, turnLabel } from '@/lib/draft'
+import { bansOf, justLocked, lockError, picksByRole, previewLane, seatStillHeld, secondsLeft, tossScreen, turnLabel } from '@/lib/draft'
 
 const actions: DraftAction[] = [
   { step: 0, side: 'blue', kind: 'ban', championId: 10, role: null },
@@ -82,5 +82,45 @@ describe('justLocked', () => {
     expect(justLocked(null, draft)).toBeNull()
     expect(justLocked({ draftId: 3, count: 0 }, draft)).toBeNull()
     expect(justLocked({ draftId: 4, count: 4 }, draft)).toBeNull()
+  })
+})
+
+describe('tossScreen', () => {
+  const landsAt = '2026-10-25T20:00:02.400Z'
+  const before = Date.parse(landsAt) - 1000
+  const after = Date.parse(landsAt) + 1000
+  const empty = { seats: { blue: false, red: false } }
+  const won = { call: 'heads' as const, result: 'heads' as const, landsAt }
+  const lost = { call: 'heads' as const, result: 'tails' as const, landsAt }
+
+  it('shows the same flip on every screen while the coin is in the air', () => {
+    expect(tossScreen(won, empty, true, null, before)).toMatchObject({ flying: true, title: 'You called heads', canSit: false })
+    expect(tossScreen(won, empty, false, null, before)).toMatchObject({ flying: true, title: 'Heads was called' })
+  })
+
+  it('lets only the winner sit down first', () => {
+    expect(tossScreen(won, empty, true, null, after)).toMatchObject({ title: 'Heads, you won the toss', canSit: true })
+    expect(tossScreen(won, empty, false, null, after)).toMatchObject({ canSit: false })
+    expect(tossScreen(lost, empty, true, null, after)).toMatchObject({
+      title: 'Tails, you lost the toss',
+      canSit: false,
+      canCallOff: true,
+    })
+    expect(tossScreen(lost, empty, false, null, after)).toMatchObject({ canSit: true })
+  })
+
+  it('names the side the winner took, then leaves the other one open', () => {
+    const blueTaken = { seats: { blue: true, red: false } }
+    expect(tossScreen(won, blueTaken, false, null, after)).toMatchObject({
+      title: 'Heads',
+      line: 'The captain who had heads took Blue side.',
+      canSit: true,
+    })
+    expect(tossScreen(won, blueTaken, true, { side: 'blue' }, after)).toMatchObject({ canSit: false })
+  })
+
+  it('steps aside once both captains sit, or when nobody called', () => {
+    expect(tossScreen(won, { seats: { blue: true, red: true } }, true, null, after)).toBeNull()
+    expect(tossScreen(null, empty, false, null, after)).toBeNull()
   })
 })

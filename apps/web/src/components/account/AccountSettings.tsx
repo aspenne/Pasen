@@ -53,7 +53,7 @@ export function PlayerLink({ session, group }: { session: Session; group: string
         to="/$group/players/$member"
         params={{ group, member: session.memberSlug }}
         search={{ scope: SITE_SCOPE }}
-        className="text-ink underline-offset-2 hover:underline"
+        className="font-semibold text-link hover:text-ink"
       >
         {session.memberName ?? session.memberSlug}
       </Link>
@@ -121,13 +121,13 @@ export function PasswordCard() {
   const mismatch = confirm.length > 0 && confirm !== next
 
   return (
-    <Card className="max-w-sm">
+    <Card className="w-full">
       <CardHeader>
-        <CardTitle className="text-[15px]">Password</CardTitle>
+        <CardTitle>Password</CardTitle>
       </CardHeader>
       <CardContent>
         <form
-          className="space-y-3"
+          className="flex flex-col gap-4"
           onSubmit={(event: FormEvent) => {
             event.preventDefault()
             if (!mismatch) change.mutate()
@@ -156,7 +156,7 @@ export function PasswordCard() {
               minLength={MIN_PASSWORD}
               required
             />
-            <CardDescription className="text-[11px]">At least {MIN_PASSWORD} characters.</CardDescription>
+            <CardDescription className="text-[13px]">At least {MIN_PASSWORD} characters.</CardDescription>
           </div>
 
           <div className="space-y-1.5">
@@ -170,10 +170,10 @@ export function PasswordCard() {
               aria-invalid={mismatch}
               required
             />
-            {mismatch && <p className="text-[11px] text-loss">The two do not match.</p>}
+            {mismatch && <p className="text-[13px] font-medium text-loss">The two do not match.</p>}
           </div>
 
-          <Button type="submit" size="sm" disabled={change.isPending || mismatch}>
+          <Button type="submit" className="self-start" disabled={change.isPending || mismatch}>
             {change.isPending ? 'Saving…' : 'Change the password'}
           </Button>
         </form>

@@ -31,7 +31,7 @@ export function ScopeSelect({
     <Select value={value} onValueChange={(next) => onChange(next as QueueScope)}>
       <SelectTrigger
         aria-label="Queue"
-        className="tap h-8 w-[150px] rounded-[4px] border-line bg-panel text-[13px] sm:w-[168px]"
+        className="tap h-10 w-auto min-w-[170px] gap-2.5 rounded-[8px] border-0 bg-panel pr-3 pl-4 text-[15px] font-semibold text-ink"
       >
         <SelectValue />
       </SelectTrigger>

@@ -20,13 +20,14 @@ const card: RouletteCard = {
 
 describe('RoleCard', () => {
   it("shows a member's profile and their role once revealed", () => {
-    render(
+    const { container } = render(
       <RoleCard side="blue" seat={{ puuid: 'p', name: 'Nøah#SHEN', bot: false }} card={card} role={ROLES[1]} revealed drawn />
     )
     expect(screen.getByText('Jungle')).toBeTruthy()
-    expect(screen.getByText('Master · 1646 LP')).toBeTruthy()
-    expect(screen.getByText('55.2%')).toBeTruthy()
-    expect(screen.getByText(/Shen/)).toBeTruthy()
+    expect(screen.getByText('Master 1646 LP')).toBeTruthy()
+    expect(screen.getByText('55.2% of 736 games won')).toBeTruthy()
+    // The art is their most played champion, Shen.
+    expect(container.querySelector('img[src*="/champion/98/"]')).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Jungle' })).toBeTruthy()
   })
 
@@ -67,7 +68,7 @@ describe('RoleCard', () => {
   it('keeps an empty lane face down until its turn, so the missing lane is not given away', () => {
     const { container } = render(<RoleCard side="red" seat={null} role={ROLES[4]} revealed={false} drawn />)
     const back = container.querySelector('.roulette-face:not(.roulette-front)')!
-    expect(back.textContent).toContain('PASEN')
+    expect(back.textContent).toBe('?')
     expect(back.querySelector('img')).toBeNull()
     expect(screen.getByLabelText('Hidden card')).toBeTruthy()
   })
@@ -75,7 +76,7 @@ describe('RoleCard', () => {
   it('shows the rank on the back before the draw, and nothing once roles are dealt', () => {
     const before = render(<RoleCard side="blue" seat={{ puuid: 'p', name: 'Nøah#SHEN', bot: false }} card={card} role={null} revealed={false} />)
     const back = before.container.querySelector('.roulette-face:not(.roulette-front)')!
-    expect(back.textContent).toContain('Master · 1646 LP')
+    expect(back.textContent).toContain('Master 1646 LP')
     before.unmount()
 
     const after = render(

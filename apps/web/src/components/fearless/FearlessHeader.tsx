@@ -76,9 +76,9 @@ export function FearlessHeader({
   return (
     <header className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="display text-[26px] font-bold uppercase leading-none tracking-[0.04em] text-ink">
+        <h2 className="display text-[26px] font-bold uppercase leading-none tracking-[0.04em] text-ink">
           {board?.night.label ?? 'Fearless'}
-        </h1>
+        </h2>
         {board && (
           <span
             className={`display px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${

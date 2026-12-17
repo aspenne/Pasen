@@ -1,21 +1,23 @@
 import { Link, createFileRoute, useParams, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeftIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { RoleCard } from '@/components/roulette/RoleCard'
 import { TeamEditor } from '@/components/roulette/TeamEditor'
+import { useShellTools } from '@/components/layout/shell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type RouletteCard, type RouletteSide, type RouletteView } from '@/lib/api'
 import { useStaticData } from '@/lib/ddragon'
-import { laneGap, pointsLabel, signed, teamAverage } from '@/lib/ladder'
+import { laneGap, pointsLabel, teamAverage } from '@/lib/ladder'
 import { ROLES, discordText, holdReveal, revealOrder, revealedCount } from '@/lib/roulette'
 
 export const Route = createFileRoute('/$group/roulette')({ component: RoulettePage })
 
-const SIDES: { side: RouletteSide; label: string; color: string }[] = [
-  { side: 'blue', label: 'Blue side', color: '#4f8cff' },
-  { side: 'red', label: 'Red side', color: '#ff5a4a' },
+const SIDES: { side: RouletteSide; label: string }[] = [
+  { side: 'blue', label: 'Blue side' },
+  { side: 'red', label: 'Red side' },
 ]
 
 function RoulettePage() {
@@ -23,6 +25,7 @@ function RoulettePage() {
   const { scope } = useSearch({ from: '/$group' })
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
+  const shell = useShellTools()
 
   const { data: session } = useQuery({ queryKey: ['session'], queryFn: api.session })
   const { data: staticData } = useStaticData()
@@ -66,10 +69,10 @@ function RoulettePage() {
     onError: failed,
   })
 
-  if (roulette.isPending) return <Skeleton className="h-[600px]" />
+  if (roulette.isPending) return <Skeleton className="h-[600px] rounded-[12px]" />
   if (roulette.isError || !view) {
     return (
-      <p className="border-l-2 border-loss bg-panel px-4 py-3 text-[13px] text-ink-muted">
+      <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
         Could not load the roulette. It will try again in a moment.
       </p>
     )
@@ -84,23 +87,29 @@ function RoulettePage() {
       riotId: member.accounts[0]?.riotId ?? member.displayName,
     })) ?? []
 
-  return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <Link
-            to="/$group/customs"
-            params={{ group }}
-            search={{ scope }}
-            className="tap inline-flex items-center text-[12px] text-ink-dim hover:text-ink"
-          >
-            ← Customs
-          </Link>
-          <h1 className="display text-[30px] font-bold uppercase leading-none tracking-[0.04em] text-ink">Role roulette</h1>
-          <p className="text-[12px] text-ink-dim">{lobbyLine(view)}</p>
-        </div>
+  const allCards = cards?.cards ?? {}
 
-        <div className="flex flex-wrap gap-2">
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div className="flex h-10 items-center justify-between gap-3">
+        <Link
+          to="/$group/customs"
+          params={{ group }}
+          search={{ scope }}
+          className="flex items-center gap-2 text-[15px] font-medium text-ink-muted hover:text-ink"
+        >
+          <ArrowLeftIcon className="size-4" aria-hidden />
+          Customs
+        </Link>
+        <span className="hidden min-[900px]:contents">{shell?.search}</span>
+      </div>
+
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[28px] leading-tight font-bold text-ink">Role roulette</h1>
+          <p className="text-[15px] font-medium text-ink-muted">{lobbyLine(view)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
           {done && (
             <ActionButton
               onClick={() =>
@@ -127,8 +136,6 @@ function RoulettePage() {
 
       {admin && editing && (
         <TeamEditor
-          // A new lobby while the editor is open starts it afresh, rather than
-          // saving a stale draft over the player who just joined.
           key={lobby?.id ?? 'none'}
           teams={lobby?.teams ?? { blue: [], red: [] }}
           members={members}
@@ -138,60 +145,54 @@ function RoulettePage() {
       )}
 
       {!lobby ? (
-        <p className="max-w-[62ch] bg-panel px-4 py-3 text-[13px] text-ink-muted">
+        <p className="max-w-[640px] rounded-[12px] bg-panel px-5 py-4 text-[15px] leading-[1.45] text-ink-muted">
           No lobby yet. Open a custom lobby in League with Pasen Capture running on one of the PCs, and the
-          ten players show up here before you press Start{admin ? ' - or set the teams by hand.' : '.'}
+          ten players show up here before you press Start{admin ? ', or set the teams by hand.' : '.'}
         </p>
       ) : (
-        <>
-          {SIDES.map(({ side, label, color }, sideIndex) => {
-            const average = teamAverage(lobby.teams[side], cards?.cards ?? {})
-            const order = revealOrder()
-            return (
-              <Fragment key={side}>
-                {sideIndex === 1 && <TeamGap view={view} cards={cards?.cards ?? {}} />}
-                <section className="space-y-2">
-                  <h2
-                    className="display flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-bold uppercase tracking-[0.16em] after:h-px after:flex-1 after:bg-line"
-                    style={{ color }}
-                  >
-                    {label}
-                    {average.points !== null && (
-                      <span className="tnum text-[11px] font-normal normal-case tracking-normal text-ink-dim">
-                        avg {pointsLabel(average.points)}
-                        {average.ranked < average.size && ` · ${average.ranked}/${average.size} ranked`}
-                      </span>
-                    )}
-                  </h2>
-                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                    {slotsFor(view, side).map((slot, lane) => {
-                      // Shown once both players of the lane are face up, or it would hint at the second.
-                      const bothUp =
-                        Boolean(view.draw) &&
-                        order.findIndex(([s, l]) => s === 'blue' && l === lane) < count &&
-                        order.findIndex(([s, l]) => s === 'red' && l === lane) < count
-                      const gap = bothUp ? laneGap(view, cards?.cards ?? {}, lane) : null
-                      return (
-                        <li key={lane} className="h-[clamp(260px,calc((100vh-360px)/2),440px)]">
-                          <RoleCard
-                            side={side}
-                            seat={slot.seat}
-                            card={slot.seat?.puuid ? cards?.cards[slot.seat.puuid] : undefined}
-                            role={slot.role}
-                            revealed={slot.order !== null && slot.order < count}
-                            staticData={staticData}
-                            drawn={Boolean(view.draw)}
-                            gap={gap ? gap[side] : null}
-                          />
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-              </Fragment>
-            )
-          })}
-        </>
+        SIDES.map(({ side, label }, sideIndex) => {
+          const average = teamAverage(lobby.teams[side], allCards)
+          const order = revealOrder()
+          return (
+            <section key={side} className={`flex flex-col gap-3.5 ${sideIndex === 1 ? 'pt-2' : ''}`}>
+              <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <h2 className="flex flex-wrap items-baseline gap-x-3">
+                  <span className="text-[20px] font-bold text-ink">{label}</span>
+                  {average.points !== null && (
+                    <span className="text-[15px] font-medium text-ink-muted">
+                      {pointsLabel(average.points)} average
+                      {average.ranked < average.size && `, ${average.ranked} of ${average.size} ranked`}
+                    </span>
+                  )}
+                </h2>
+                {sideIndex === 1 && <TeamGap view={view} cards={allCards} />}
+              </div>
+              <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 min-[1100px]:grid-cols-5">
+                {slotsFor(view, side).map((slot, lane) => {
+                  const bothUp =
+                    Boolean(view.draw) &&
+                    order.findIndex(([s, l]) => s === 'blue' && l === lane) < count &&
+                    order.findIndex(([s, l]) => s === 'red' && l === lane) < count
+                  const gap = bothUp ? laneGap(view, allCards, lane) : null
+                  return (
+                    <li key={lane} className="h-[311px]">
+                      <RoleCard
+                        side={side}
+                        seat={slot.seat}
+                        card={slot.seat?.puuid ? allCards[slot.seat.puuid] : undefined}
+                        role={slot.role}
+                        revealed={slot.order !== null && slot.order < count}
+                        staticData={staticData}
+                        drawn={Boolean(view.draw)}
+                        gap={gap ? gap[side] : null}
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })
       )}
     </div>
   )
@@ -222,7 +223,7 @@ function lobbyLine(view: RouletteView): string {
   if (!view.lobby) return 'Waiting for a lobby'
   const at = new Date(view.lobby.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   const from = view.lobby.source === 'capture' ? 'From the League client' : 'Set by hand'
-  return view.lobby.stale ? `Last lobby seen at ${at} · ${from.toLowerCase()}` : `${from} · updated ${at}`
+  return view.lobby.stale ? `Last lobby seen at ${at}, ${from.toLowerCase()}` : `${from}, updated ${at}`
 }
 
 /** Ticks while cards are still turning, then stops. */
@@ -259,8 +260,8 @@ function ActionButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`cut-tab tap display px-4 py-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors disabled:opacity-60 ${
-        primary ? 'bg-accent text-on-accent' : 'bg-panel-raised text-ink-muted hover:text-ink'
+      className={`tap flex h-10 items-center rounded-[8px] px-4 text-[15px] transition-colors disabled:opacity-60 ${
+        primary ? 'bg-accent font-bold text-on-accent hover:opacity-90' : 'bg-panel font-semibold text-ink hover:bg-panel-raised'
       }`}
     >
       {children}
@@ -280,13 +281,10 @@ function TeamGap({ view, cards }: { view: RouletteView; cards: Record<string, Ro
   if (blue === null || red === null) return null
   const gap = blue - red
   return (
-    <p className="tnum flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-panel px-4 py-2 text-[13px]">
-      <span className="text-ink-dim">Average gap</span>
-      <span className="display font-semibold" style={{ color: '#4f8cff' }}>
-        Blue {signed(gap)} LP
-      </span>
-      <span className="display font-semibold" style={{ color: '#ff5a4a' }}>
-        Red {signed(-gap)} LP
+    <p className="tnum flex items-center gap-2.5 text-[15px]">
+      <span className="font-bold text-ink">{Math.abs(gap).toLocaleString('en-GB')} LP apart</span>
+      <span className="font-medium text-ink-muted">
+        {gap === 0 ? 'Even teams' : gap > 0 ? 'Blue side is higher' : 'Red side is higher'}
       </span>
     </p>
   )

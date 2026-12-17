@@ -6,7 +6,7 @@ import { PencilIcon } from 'lucide-react'
 import { api, type CustomGame } from '@/lib/api'
 
 const TITLE_CLASS =
-  'display text-[clamp(28px,6vw,46px)] font-extrabold uppercase leading-[0.95] tracking-[0.01em] text-ink'
+  'text-[28px] font-bold leading-tight text-ink'
 
 /** Same limit as the column, so the form refuses what the server would. */
 const MAX_LENGTH = 80
@@ -45,7 +45,7 @@ export function CustomTitle({
 
   if (!editing) {
     return (
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className={TITLE_CLASS}>{game.label ?? 'Custom game'}</h1>
         {editable && (
           <button
@@ -55,9 +55,10 @@ export function CustomTitle({
               setEditing(true)
             }}
             aria-label="Rename this game"
-            className="tap mt-1 inline-flex shrink-0 items-center justify-center rounded-[4px] border border-line p-1.5 text-ink-dim transition-colors hover:border-line-strong hover:text-ink"
+            className="tap inline-flex h-10 shrink-0 items-center gap-2 rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
           >
             <PencilIcon className="size-4" aria-hidden />
+            Rename
           </button>
         )}
       </div>
@@ -90,13 +91,13 @@ export function CustomTitle({
           // Escape abandons the edit, the way every inline editor does.
           if (event.key === 'Escape') setEditing(false)
         }}
-        className={`${TITLE_CLASS} min-w-0 flex-1 basis-[16rem] border-b-2 border-accent bg-transparent outline-none placeholder:text-ink-dim`}
+        className={`${TITLE_CLASS} min-w-0 flex-1 basis-[16rem] h-12 rounded-[8px] bg-panel px-3 focus:ring-2 focus:ring-accent outline-none placeholder:text-ink-dim`}
       />
       <div className="flex gap-1.5">
         <button
           type="submit"
           disabled={rename.isPending}
-          className="cut-tab tap display bg-accent px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-on-accent disabled:opacity-60"
+          className="tap h-10 rounded-[8px] bg-accent px-4 text-[15px] font-bold text-on-accent disabled:opacity-60"
         >
           {rename.isPending ? 'Saving…' : 'Save'}
         </button>
@@ -104,7 +105,7 @@ export function CustomTitle({
           type="button"
           onClick={() => setEditing(false)}
           disabled={rename.isPending}
-          className="cut-tab tap display bg-panel-raised px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted hover:text-ink"
+          className="tap h-10 rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink hover:bg-panel-raised"
         >
           Cancel
         </button>

@@ -6,6 +6,7 @@ import Group from '#models/group'
 import { DraftError, DraftService } from '#drafts/draft_service'
 
 const sideInput = vine.compile(vine.object({ side: vine.enum(['blue', 'red'] as const) }))
+const tossInput = vine.compile(vine.object({ call: vine.enum(['heads', 'tails'] as const) }))
 const hoverInput = vine.compile(vine.object({ championId: vine.number().withoutDecimals().positive().nullable() }))
 // No lane: a pick takes the side's next seat, whatever the champion plays.
 const actionInput = vine.compile(vine.object({ championId: vine.number().withoutDecimals().positive() }))
@@ -38,7 +39,29 @@ export default class DraftsController {
   async takeSeat(ctx: HttpContext) {
     const draft = await this.#draft(ctx)
     const { side } = await sideInput.validate(ctx.request.all())
-    return this.#run(ctx, async (service) => ctx.response.created({ side, token: await service.takeSeat(draft, side) }))
+    // The caller of a coin toss proves it with their toss token.
+    const tossToken = ctx.request.header('x-draft-toss')
+    return this.#run(ctx, async (service) =>
+      ctx.response.created({ side, token: await service.takeSeat(draft, side, tossToken) })
+    )
+  }
+
+  /** A captain calls the coin; the answer holds their token, the view holds how it lands. */
+  async toss(ctx: HttpContext) {
+    const draft = await this.#draft(ctx)
+    const { call } = await tossInput.validate(ctx.request.all())
+    return this.#run(ctx, async (service) => {
+      const token = await service.toss(draft, call)
+      return ctx.response.created({ token, draft: await service.view(draft) })
+    })
+  }
+
+  async cancelToss(ctx: HttpContext) {
+    const draft = await this.#draft(ctx)
+    return this.#run(ctx, async (service) => {
+      await service.cancelToss(draft, ctx.request.header('x-draft-toss'))
+      return ctx.response.noContent()
+    })
   }
 
   async leaveSeat(ctx: HttpContext) {

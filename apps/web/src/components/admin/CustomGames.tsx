@@ -98,7 +98,7 @@ export function CustomGames({ group }: { group: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[15px]">Custom games</CardTitle>
+        <CardTitle>Custom games</CardTitle>
         <CardDescription>
           Drop in a capture from <code className="text-ink-muted">captures/</code>. Riot does not
           serve customs and the client forgets them when the window closes, so the file is the only

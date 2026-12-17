@@ -61,7 +61,7 @@ export function CaptureDevices({ group }: { group: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[15px]">Capture app</CardTitle>
+        <CardTitle>Capture app</CardTitle>
         <CardDescription>
           Pair a PC so Pasen Capture can send customs straight here. Name it, paste the code into the
           app, done. The code can only send games to this group.

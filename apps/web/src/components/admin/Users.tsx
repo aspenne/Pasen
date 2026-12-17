@@ -52,9 +52,9 @@ export function Users({ accounts, self }: { accounts: AdminAccount[]; self: stri
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[14px]">
+        <CardTitle>
           Users ({users.data?.users.length ?? '…'})
-          {pending > 0 && <span className="ml-2 text-[12px] text-accent">{pending} waiting for a player link</span>}
+          {pending > 0 && <span className="ml-2 text-[14px] font-medium text-link">{pending} waiting for a player link</span>}
         </CardTitle>
         <CardDescription>
           Anyone can open an account from the site; it starts as a member, who sees what a visitor

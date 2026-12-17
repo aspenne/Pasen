@@ -10,6 +10,8 @@ import Group from '#models/group'
 import StaticChampion from '#models/static_champion'
 import { FearlessService } from '#fearless/fearless_service'
 
+const randomFace = (): CoinFace => (randomBytes(1)[0] < 128 ? 'heads' : 'tails')
+
 export class DraftError extends Error {
   constructor(
     readonly status: 401 | 403 | 404 | 409 | 422,
@@ -18,6 +20,11 @@ export class DraftError extends Error {
     super(message)
   }
 }
+
+/** How long the coin spins on every screen before it lands. */
+export const TOSS_FLIGHT_MS = 2400
+
+export type CoinFace = 'heads' | 'tails'
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -45,6 +52,8 @@ export type DraftView = {
   actions: DraftAction[]
   /** Champions burned in the fearless night this draft belongs to, while it runs. */
   burned: number[]
+  /** The coin toss, if one was called. The winner of it sits down first. */
+  toss: { call: CoinFace; result: CoinFace; landsAt: string } | null
 }
 
 /**
@@ -83,7 +92,59 @@ export class DraftService {
     }
   }
 
-  async takeSeat(draft: Draft, side: DraftSide): Promise<string> {
+  /**
+   * A captain calls the coin before anyone sits down. The flip is decided here,
+   * at once; every screen shows it spinning until it lands. Returns the
+   * caller's token, which says whether they won.
+   */
+  async toss(draft: Draft, call: CoinFace, flip: () => CoinFace = randomFace): Promise<string> {
+    if (draft.finishedAt) throw new DraftError(409, 'This draft is over.')
+    const token = randomBytes(24).toString('base64url')
+    const updated = await db
+      .from('drafts')
+      .where('id', draft.id)
+      .whereNull('toss_call')
+      .whereNull('blue_seat')
+      .whereNull('red_seat')
+      .update({
+        toss_call: call,
+        toss_result: flip(),
+        toss_caller: hash(token),
+        toss_lands_at: DateTime.now().plus({ milliseconds: TOSS_FLIGHT_MS }).toJSDate(),
+      })
+    if (Number(Array.isArray(updated) ? updated[0] : updated) === 0) {
+      throw new DraftError(409, 'The coin was already called, or a captain already sat down.')
+    }
+    await draft.refresh()
+    return token
+  }
+
+  /** The caller calls the toss off, while nobody has sat down: the other captain never came. */
+  async cancelToss(draft: Draft, token: string | undefined) {
+    if (!draft.tossCaller || !token || hash(token) !== draft.tossCaller) {
+      throw new DraftError(403, 'Only the captain who called the coin can call it off.')
+    }
+    if (draft.blueSeat || draft.redSeat) throw new DraftError(409, 'A captain already chose a side.')
+    draft.merge({ tossCall: null, tossResult: null, tossCaller: null, tossLandsAt: null })
+    await draft.save()
+  }
+
+  /**
+   * After a toss, the first seat is the winner's: the caller if the coin
+   * landed on their call, anyone else if not. The second seat is free.
+   */
+  #tossAllows(draft: Draft, tossToken: string | undefined) {
+    if (!draft.tossCall || draft.blueSeat || draft.redSeat) return
+    if (draft.tossLandsAt && draft.tossLandsAt > DateTime.now()) {
+      throw new DraftError(409, 'The coin is still in the air.')
+    }
+    const caller = Boolean(tossToken) && hash(tossToken!) === draft.tossCaller
+    const callerWon = draft.tossCall === draft.tossResult
+    if (caller !== callerWon) throw new DraftError(403, 'The winner of the toss chooses a side first.')
+  }
+
+  async takeSeat(draft: Draft, side: DraftSide, tossToken?: string): Promise<string> {
+    this.#tossAllows(draft, tossToken)
     const column = side === 'blue' ? 'blue_seat' : 'red_seat'
     const token = randomBytes(24).toString('base64url')
     // Conditional update: two people clicking the same seat at once, one gets it.
@@ -217,6 +278,10 @@ export class DraftService {
       actions,
       // History does not need it: burned only matters while a draft is played.
       burned: options.burned === false ? [] : await this.#burned(draft),
+      toss:
+        draft.tossCall && draft.tossResult && draft.tossLandsAt
+          ? { call: draft.tossCall, result: draft.tossResult, landsAt: draft.tossLandsAt.toUTC().toISO()! }
+          : null,
     }
   }
 

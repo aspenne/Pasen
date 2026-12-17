@@ -64,12 +64,10 @@ router
     router.get('/groups/:slug/drafts/current', [DraftsController, 'current'])
     router.get('/groups/:slug/drafts', [DraftsController, 'index'])
     router.post('/groups/:slug/drafts', [DraftsController, 'store'])
-    router
-      .post('/groups/:slug/drafts/:id/seats', [DraftsController, 'takeSeat'])
-      .where('id', /^\d+$/)
-    router
-      .delete('/groups/:slug/drafts/:id/seats/:side', [DraftsController, 'leaveSeat'])
-      .where('id', /^\d+$/)
+    router.post('/groups/:slug/drafts/:id/seats', [DraftsController, 'takeSeat']).where('id', /^\d+$/)
+    router.post('/groups/:slug/drafts/:id/toss', [DraftsController, 'toss']).where('id', /^\d+$/)
+    router.delete('/groups/:slug/drafts/:id/toss', [DraftsController, 'cancelToss']).where('id', /^\d+$/)
+    router.delete('/groups/:slug/drafts/:id/seats/:side', [DraftsController, 'leaveSeat']).where('id', /^\d+$/)
     router.put('/groups/:slug/drafts/:id/hover', [DraftsController, 'hover']).where('id', /^\d+$/)
     router.post('/groups/:slug/drafts/:id/actions', [DraftsController, 'act']).where('id', /^\d+$/)
     router.post('/groups/:slug/drafts/:id/undo', [DraftsController, 'undo']).where('id', /^\d+$/)

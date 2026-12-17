@@ -33,6 +33,20 @@ export default class Draft extends BaseModel {
   @column.dateTime()
   declare finishedAt: DateTime | null
 
+  /** The coin toss, if a captain called one: what they called and how it landed. */
+  @column()
+  declare tossCall: 'heads' | 'tails' | null
+
+  @column()
+  declare tossResult: 'heads' | 'tails' | null
+
+  @column({ serializeAs: null })
+  declare tossCaller: string | null
+
+  /** Everyone's coin spins until then, so all screens land together. */
+  @column.dateTime()
+  declare tossLandsAt: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

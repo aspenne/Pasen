@@ -1,42 +1,91 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api, ApiError } from '@/lib/api'
 
 /** As long as the server asks for, so the form says so before it is sent. */
 export const MIN_PASSWORD = 12
 
+const FIELD =
+  'h-11 w-full rounded-[8px] border border-line bg-ground px-3.5 text-[15px] font-medium text-ink outline-none placeholder:text-ink-muted focus-visible:border-accent'
+const SUBMIT =
+  'flex h-11 w-full items-center justify-center rounded-[8px] bg-accent px-4 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-60'
+
 /**
- * Signing in and signing up, one card. Both end the same way: the session
- * query is refetched, and whatever page holds the card renders for whoever is
- * now signed in.
+ * Signing in and signing up, one panel that switches between the two. Both
+ * end the same way: the session query is refetched, and whatever page holds
+ * the panel renders for whoever is now signed in.
  */
 export function AccountForms({ initial = 'sign-in' }: { initial?: 'sign-in' | 'sign-up' }) {
+  const [mode, setMode] = useState(initial)
   return (
-    <Card className="max-w-sm">
-      <Tabs defaultValue={initial}>
-        <CardHeader>
-          <TabsList>
-            <TabsTrigger value="sign-in">Sign in</TabsTrigger>
-            <TabsTrigger value="sign-up">Create an account</TabsTrigger>
-          </TabsList>
-        </CardHeader>
-        <CardContent>
-          <TabsContent value="sign-in">
-            <SignInForm />
-          </TabsContent>
-          <TabsContent value="sign-up">
-            <SignUpForm />
-          </TabsContent>
-        </CardContent>
-      </Tabs>
-    </Card>
+    <section className="flex w-full max-w-[440px] flex-col gap-5 rounded-[12px] bg-panel p-7">
+      <h1 className="text-[26px] font-bold text-ink">{mode === 'sign-in' ? 'Sign in' : 'Create an account'}</h1>
+      {mode === 'sign-in' ? <SignInForm /> : <SignUpForm />}
+      <p className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-ink-muted">
+        {mode === 'sign-in' ? 'No account yet?' : 'Already have one?'}
+        <button
+          type="button"
+          onClick={() => setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
+          className="font-semibold text-link hover:text-ink"
+        >
+          {mode === 'sign-in' ? 'Create one' : 'Sign in'}
+        </button>
+      </p>
+    </section>
+  )
+}
+
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-[7px]">
+      <label htmlFor={id} className="text-[14px] font-semibold text-ink-muted">
+        {label}
+      </label>
+      {children}
+    </div>
+  )
+}
+
+/** A password field with the eye to show what was typed. */
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  autoComplete,
+  minLength,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  autoComplete: string
+  minLength?: number
+}) {
+  const [shown, setShown] = useState(false)
+  const Icon = shown ? EyeOffIcon : EyeIcon
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        type={shown ? 'text' : 'password'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        minLength={minLength}
+        required
+        className={`${FIELD} pr-11`}
+      />
+      <button
+        type="button"
+        onClick={() => setShown(!shown)}
+        aria-label={shown ? 'Hide the password' : 'Show the password'}
+        className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-ink-muted hover:text-ink"
+      >
+        <Icon className="size-[17px]" aria-hidden />
+      </button>
+    </div>
   )
 }
 
@@ -53,39 +102,29 @@ function SignInForm() {
 
   return (
     <form
-      className="space-y-3"
+      className="flex flex-col gap-5"
       onSubmit={(event: FormEvent) => {
         event.preventDefault()
         signIn.mutate()
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="sign-in-email">Email</Label>
-        <Input
+      <Field id="sign-in-email" label="Email">
+        <input
           id="sign-in-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="username"
           required
+          className={FIELD}
         />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="sign-in-password">Password</Label>
-        <Input
-          id="sign-in-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-      </div>
-
-      <Button type="submit" disabled={signIn.isPending} className="w-full">
+      </Field>
+      <Field id="sign-in-password" label="Password">
+        <PasswordInput id="sign-in-password" value={password} onChange={setPassword} autoComplete="current-password" />
+      </Field>
+      <button type="submit" disabled={signIn.isPending} className={SUBMIT}>
         {signIn.isPending ? 'Signing in…' : 'Sign in'}
-      </Button>
+      </button>
     </form>
   )
 }
@@ -95,6 +134,7 @@ function SignUpForm() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const short = password.length > 0 && password.length < MIN_PASSWORD
 
   const signUp = useMutation({
     mutationFn: () => api.signUp({ email, password, fullName: fullName.trim() || undefined }),
@@ -106,61 +146,57 @@ function SignUpForm() {
       toast.error(
         error instanceof ApiError && error.status === 409
           ? 'An account already uses that email.'
-          : 'That did not go through. Check the email and password.'
+          : 'That did not go through. Check the email and password.',
       ),
   })
 
   return (
     <form
-      className="space-y-3"
+      className="flex flex-col gap-5"
       onSubmit={(event: FormEvent) => {
         event.preventDefault()
         signUp.mutate()
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="sign-up-name">Name</Label>
-        <Input
+      <Field id="sign-up-name" label="Name">
+        <input
           id="sign-up-name"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           autoComplete="nickname"
           maxLength={60}
           placeholder="How the group knows you"
+          className={FIELD}
         />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="sign-up-email">Email</Label>
-        <Input
+      </Field>
+      <Field id="sign-up-email" label="Email">
+        <input
           id="sign-up-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           required
+          className={FIELD}
         />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="sign-up-password">Password</Label>
-        <Input
+      </Field>
+      <Field id="sign-up-password" label="Password">
+        <PasswordInput
           id="sign-up-password"
-          type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={setPassword}
           autoComplete="new-password"
           minLength={MIN_PASSWORD}
-          required
         />
-        <CardDescription className="text-[11px]">At least {MIN_PASSWORD} characters.</CardDescription>
-      </div>
-
-      <Button type="submit" disabled={signUp.isPending} className="w-full">
+        <span className={`text-[14px] font-medium ${short ? 'text-loss' : 'text-ink-muted'}`}>
+          Use at least {MIN_PASSWORD} characters.
+        </span>
+      </Field>
+      <button type="submit" disabled={signUp.isPending} className={SUBMIT}>
         {signUp.isPending ? 'Creating…' : 'Create the account'}
-      </Button>
-      <p className="text-[11px] text-ink-dim">
-        A new account is a member’s. An admin can give it more rights.
+      </button>
+      <p className="text-[14px] leading-[1.45] font-medium text-ink-muted">
+        New accounts start as members. An admin can give yours more rights.
       </p>
     </form>
   )

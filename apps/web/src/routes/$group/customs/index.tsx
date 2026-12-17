@@ -1,18 +1,30 @@
-import { Link, createFileRoute, useParams, useSearch } from '@tanstack/react-router'
+import { createFileRoute, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
-import { CustomDashboard } from '@/components/customs/CustomDashboard'
 import { CustomGameRow } from '@/components/customs/CustomGameRow'
-import { CustomLeaderboard } from '@/components/customs/CustomLeaderboard'
+import { CustomPlayers, CustomRecords, type IconOf } from '@/components/customs/CustomsPanels'
+import { CustomsHeader } from '@/components/customs/CustomsHeader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
 import { useStaticData } from '@/lib/ddragon'
+import { ChevronDownIcon } from 'lucide-react'
 
-export const Route = createFileRoute('/$group/customs/')({ component: CustomsPage })
+type Tab = 'players' | 'records'
+const GAME_PREVIEW = 20
+
+/** Games, then each tab in the URL, so a table can be linked to. */
+export const Route = createFileRoute('/$group/customs/')({
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab } =>
+    search.tab === 'players' || search.tab === 'records' ? { tab: search.tab } : {},
+  component: CustomsPage,
+})
 
 function CustomsPage() {
   const { group } = useParams({ from: '/$group/customs/' })
   const { scope } = useSearch({ from: '/$group' })
+  const { tab } = Route.useSearch()
+  const [all, setAll] = useState(false)
 
   const { data: overview } = useQuery({
     queryKey: ['group', group, scope],
@@ -22,77 +34,90 @@ function CustomsPage() {
     queryKey: ['customs', group],
     queryFn: () => api.customGames(group),
   })
-
-  /*
-   * Under the list's key, so deciding a winner on a game's page - which
-   * invalidates ['customs', group] - refreshes the table too.
-   */
   const { data: standings } = useQuery({
     queryKey: ['customs', group, 'standings'],
     queryFn: () => api.customStandings(group),
+    enabled: tab === 'players',
   })
-
   const { data: dashboard } = useQuery({
     queryKey: ['customs', group, 'dashboard'],
     queryFn: () => api.customDashboard(group),
+    enabled: tab !== undefined,
   })
   const { data: staticData } = useStaticData()
 
   const timezone = overview?.timezone ?? 'Europe/Paris'
+  const icons = new Map(overview?.members.map((member) => [member.slug, member.accounts[0]?.profileIconId ?? null]))
+  const iconOf: IconOf = (slug) => (slug ? (icons.get(slug) ?? null) : null)
+  const games = data?.games ?? []
+  const shown = all ? games : games.slice(0, GAME_PREVIEW)
+  const players = new Set(
+    games.flatMap((game) => game.teams.flatMap((team) => team.players.filter((p) => !p.isBot).map((p) => p.riotId))),
+  ).size
+
+  const loading = <Skeleton className="h-[420px] rounded-[12px]" />
 
   return (
-    <div className="space-y-5">
-      <header>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="display text-[30px] font-bold uppercase tracking-[0.03em] text-ink">
-            Customs
-          </h1>
-          <Link
-            to="/$group/roulette"
-            params={{ group }}
-            search={{ scope }}
-            className="cut-tab tap display inline-flex items-center bg-accent px-4 py-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-on-accent"
-          >
-            Role roulette
-          </Link>
-        </div>
-        <p className="mt-1 max-w-[62ch] text-[13px] text-ink-muted">
-          Games Riot keeps no record of. Each one exists only because someone ran the agent beside
-          it and uploaded what it caught.
-        </p>
-      </header>
+    <div className="flex flex-col gap-[18px]">
+      <CustomsHeader
+        group={group}
+        scope={scope}
+        subtitle={
+          data
+            ? `${games.length} ${games.length === 1 ? 'game' : 'games'}, ${players} ${players === 1 ? 'player' : 'players'}`
+            : undefined
+        }
+      />
 
-      {standings && <CustomLeaderboard data={standings} groupSlug={group} />}
+      {tab === 'players' &&
+        (dashboard && standings ? (
+          <CustomPlayers
+            dashboard={dashboard}
+            standings={standings}
+            group={group}
+            iconOf={iconOf}
+            version={staticData?.version ?? undefined}
+          />
+        ) : (
+          loading
+        ))}
 
-      {dashboard && (
-        <CustomDashboard data={dashboard} staticData={staticData} groupSlug={group} scope={scope} />
-      )}
+      {tab === 'records' &&
+        (dashboard ? <CustomRecords dashboard={dashboard} group={group} scope={scope} staticData={staticData} /> : loading)}
 
-      <h2 className="text-[11px] uppercase tracking-[0.15em] text-ink-dim">Every custom</h2>
-
-      {isPending ? (
-        <div className="space-y-2">
-          <Skeleton className="h-[68px]" />
-          <Skeleton className="h-[68px]" />
-        </div>
-      ) : !data || data.games.length === 0 ? (
-        <p className="border-l-2 border-line-strong bg-panel px-4 py-3 text-[13px] text-ink-muted">
-          No custom captured yet. Run the agent during a custom, then upload the file from the admin.
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {data.games.map((game) => (
-            <CustomGameRow
-              key={game.id}
-              game={game}
-              group={group}
-              scope={scope}
-              timezone={timezone}
-              staticData={staticData}
-            />
-          ))}
-        </ul>
-      )}
+      {tab === undefined &&
+        (isPending ? (
+          loading
+        ) : games.length === 0 ? (
+          <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+            No custom captured yet. Run the agent during a custom, then upload the file from the admin.
+          </p>
+        ) : (
+          <section className="rounded-[12px] bg-panel px-5 pt-1.5 pb-2">
+            <ul className="divide-y divide-line">
+              {shown.map((game) => (
+                <CustomGameRow
+                  key={game.id}
+                  game={game}
+                  group={group}
+                  scope={scope}
+                  timezone={timezone}
+                  staticData={staticData}
+                />
+              ))}
+            </ul>
+            {games.length > shown.length && (
+              <button
+                type="button"
+                onClick={() => setAll(true)}
+                className="flex h-10 items-center gap-2 border-t border-line text-[15px] font-semibold text-link hover:text-ink"
+              >
+                Show all {games.length} games
+                <ChevronDownIcon className="size-[17px]" aria-hidden />
+              </button>
+            )}
+          </section>
+        ))}
     </div>
   )
 }

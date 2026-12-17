@@ -57,6 +57,7 @@ describe('CustomGameRow', () => {
   it('starts folded, with the result on the line', () => {
     const { getByRole, queryByText } = renderRow()
     expect(getByRole('button', { expanded: false })).toHaveTextContent('Blue side won')
+    expect(getByRole('button', { expanded: false })).toHaveTextContent('31 – 18')
     expect(queryByText('Jarvan IV')).toBeNull()
   })
 
@@ -65,12 +66,12 @@ describe('CustomGameRow', () => {
     fireEvent.click(getByRole('button'))
 
     expect(getByRole('button', { expanded: true })).toBeInTheDocument()
-    expect(getByLabelText('Blue side')).toHaveTextContent('Victory')
-    expect(getByLabelText('Red side')).toHaveTextContent('Defeat')
+    expect(getByLabelText('Blue side')).toHaveTextContent('Won')
+    expect(getByLabelText('Red side')).toHaveTextContent('Lost')
     expect(getByText('Jarvan IV')).toBeInTheDocument()
-    expect(getByText('7/2/11')).toBeInTheDocument()
+    expect(getByText('7 / 2 / 11')).toBeInTheDocument()
     expect(getByText('Noah')).toBeInTheDocument()
-    expect(getByText('Full scoreboard →')).toBeInTheDocument()
+    expect(getByText('Full scoreboard')).toBeInTheDocument()
 
     fireEvent.click(getByRole('button', { expanded: true }))
     expect(getByRole('button', { expanded: false })).toBeInTheDocument()

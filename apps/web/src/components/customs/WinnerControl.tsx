@@ -40,8 +40,8 @@ export function WinnerControl({ game, group }: { game: CustomGame; group: string
   })
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-panel px-4 py-3">
-      <span className="text-[12px] text-ink-muted">Who won?</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-panel px-5 py-3">
+      <span className="text-[15px] font-semibold text-ink">Who won?</span>
       <div role="radiogroup" aria-label="Winner" className="flex flex-wrap gap-1.5">
         {CHOICES.map((choice) => {
           const active = current === choice.value
@@ -53,10 +53,10 @@ export function WinnerControl({ game, group }: { game: CustomGame; group: string
               aria-checked={active}
               disabled={decide.isPending}
               onClick={() => !active && decide.mutate(choice.value)}
-              className={`cut-tab tap display px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors disabled:opacity-60 ${
+              className={`tap h-9 rounded-[8px] px-4 text-[14px] font-semibold transition-colors disabled:opacity-60 ${
                 active
                   ? 'bg-accent text-on-accent'
-                  : 'bg-panel-raised text-ink-muted hover:text-ink'
+                  : 'bg-ground text-ink-muted hover:text-ink'
               }`}
             >
               {choice.label}
@@ -64,7 +64,7 @@ export function WinnerControl({ game, group }: { game: CustomGame; group: string
           )
         })}
       </div>
-      <span className="text-[11px] text-ink-dim">Only admins see this.</span>
+      <span className="text-[13px] font-medium text-ink-muted">Only admins see this.</span>
     </div>
   )
 }
