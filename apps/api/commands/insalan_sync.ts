@@ -16,6 +16,9 @@ export default class InsalanSync extends BaseCommand {
 
   async run() {
     const report = await new InsalanSyncService(riot(), logger).sync()
+    if (!report.rosterRead) {
+      this.logger.warning('insalan.fr gave no team list: refreshed the players already stored')
+    }
     this.logger.success(
       `${report.teams} teams, ${report.players} players: ${report.ranked} ranked, ${report.unranked} unranked, ` +
         `${report.notFound} not found, ${report.invalid} without a #TAG, ${report.failed} failed` +
