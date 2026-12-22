@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 
 import LanEntrant from '#models/lan_entrant'
+import RiotAccount from '#models/riot_account'
 import { RiotApiError, RiotKeyRejectedError, RiotNotFoundError } from '#riot/errors'
 import type { LeagueEntryDto } from '#riot/types'
 import { InsalanSyncService } from '#tournament/insalan_sync_service'
@@ -110,6 +111,7 @@ test.group('INSALAN sync', (group) => {
       invalid: 1,
       failed: 0,
       removed: 0,
+      rosterRead: true,
     })
     // Patate is tracked already: no account call for him.
     assert.equal(calls.account, 3)
@@ -174,6 +176,62 @@ test.group('INSALAN sync', (group) => {
     const [row] = await LanEntrant.all()
     assert.equal(row.puuid, 'new')
     assert.equal(row.tier, 'SILVER')
+  })
+
+  test('refreshes the stored players when insalan.fr refuses its list', async ({ assert }) => {
+    const first = fakeRiot({ 'A#1': 'p-a' }, { 'p-a': [solo('GOLD', 'I', 10)] })
+    await new InsalanSyncService(first.riot, undefined, {
+      fetch: fakeFetch([{ id: 1, name: 'T', validated: true, players: ['A#1'] }]),
+    }).sync()
+
+    const refusals: (typeof fetch)[] = [
+      (async () => new Response('Forbidden', { status: 403 })) as typeof fetch,
+      (async () => {
+        throw new TypeError('fetch failed')
+      }) as typeof fetch,
+      // An empty list is a glitch, not every team leaving at once.
+      fakeFetch([]),
+    ]
+    for (const [index, fetch] of refusals.entries()) {
+      const lp = 60 + index
+      const { riot } = fakeRiot({}, { 'p-a': [solo('GOLD', 'I', lp)] })
+      const report = await new InsalanSyncService(riot, undefined, { fetch }).sync()
+
+      assert.isFalse(report.rosterRead)
+      assert.equal(report.teams, 1)
+      assert.equal(report.ranked, 1)
+      assert.equal(report.removed, 0)
+      const rows = await LanEntrant.all()
+      assert.lengthOf(rows, 1)
+      assert.equal(rows[0].leaguePoints, lp)
+    }
+  })
+
+  test('fails when the list is refused and no player is stored', async ({ assert }) => {
+    const { riot } = fakeRiot({}, {})
+    await assert.rejects(
+      () =>
+        new InsalanSyncService(riot, undefined, {
+          fetch: (async () => new Response('Forbidden', { status: 403 })) as typeof fetch,
+        }).sync(),
+      /INSALAN answered 403/
+    )
+  })
+
+  test('never adds a LAN player to the tracked accounts', async ({ assert }) => {
+    await seedGroup()
+    const before = await RiotAccount.query().orderBy('id')
+    const { riot } = fakeRiot({ 'Stranger#EUW': 'p-s' }, { 'p-s': [solo('GOLD', 'I', 10)] })
+    await new InsalanSyncService(riot, undefined, {
+      fetch: fakeFetch([{ id: 1, name: 'T', validated: true, players: ['Stranger#EUW'] }]),
+    }).sync()
+
+    const after = await RiotAccount.query().orderBy('id')
+    assert.deepEqual(
+      after.map((account) => account.puuid),
+      before.map((account) => account.puuid)
+    )
+    assert.lengthOf(await LanEntrant.all(), 1)
   })
 
   test('stops at once on a rejected key', async ({ assert }) => {

@@ -28,15 +28,20 @@ export type InsalanSyncReport = {
   invalid: number
   failed: number
   removed: number
+  /** False when insalan.fr gave no list and the stored players were used instead. */
+  rosterRead: boolean
 }
 
 /**
  * Reads INSALAN's team list and every listed player's Solo/Duo rank.
  *
  * The list is rewritten from the organiser on every pass, so a team that drops
- * out or swaps a player is followed. A Riot ID is resolved to a puuid once and
- * kept; a player Pasen already tracks reuses that account's puuid. Every Riot
- * call is background priority, behind the group's own polling.
+ * out or swaps a player is followed. When insalan.fr refuses it, the players
+ * already stored still get their rank: that comes from Riot, not from them.
+ *
+ * A Riot ID is resolved to a puuid once and kept; a player Pasen already tracks
+ * reuses that account's puuid. Every Riot call is background priority, behind
+ * the group's own polling.
  */
 export class InsalanSyncService {
   readonly #fetch: typeof fetch
@@ -55,14 +60,73 @@ export class InsalanSyncService {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     })
     if (!response.ok) throw new Error(`INSALAN answered ${response.status} for its team list`)
-    return parseRoster((await response.json()) as RawTournament)
+    const roster = parseRoster((await response.json()) as RawTournament)
+    // Taken at its word, an empty list would delete every stored player.
+    if (!roster.teams.some((team) => team.players.length > 0)) {
+      throw new Error('INSALAN answered with no player in its team list')
+    }
+    return roster
   }
 
   async sync(now = DateTime.utc()): Promise<InsalanSyncReport> {
-    const roster = await this.roster()
-    const tournament = INSALAN_TOURNAMENT.key
+    const existing = await LanEntrant.query()
+      .where('tournament', INSALAN_TOURNAMENT.key)
+      .orderBy('id')
 
-    const existing = await LanEntrant.query().where('tournament', tournament)
+    let roster: Roster | null = null
+    try {
+      roster = await this.roster()
+    } catch (error) {
+      if (existing.length === 0) throw error
+      this.logger?.warn(
+        { err: (error as Error).message, players: existing.length },
+        'insalan team list unavailable, refreshing the stored players'
+      )
+    }
+
+    const { rows, removed } = roster
+      ? await this.store(roster, existing)
+      : { rows: existing, removed: 0 }
+
+    const tracked = await this.trackedPuuids()
+    const ranks = new Map<string, LeagueEntryDto | null>()
+    const report: InsalanSyncReport = {
+      teams: roster?.teams.length ?? new Set(rows.map((row) => row.teamExternalId)).size,
+      players: rows.length,
+      ranked: 0,
+      unranked: 0,
+      notFound: 0,
+      invalid: 0,
+      failed: 0,
+      removed,
+      rosterRead: roster !== null,
+    }
+
+    for (const row of rows) {
+      try {
+        await this.rank(row, tracked, ranks, now)
+      } catch (error) {
+        // A dead key fails every player the same way: stop instead of spending the budget.
+        if (error instanceof RiotKeyRejectedError) throw error
+        report.failed++
+        this.logger?.warn(
+          { riotId: row.riotId, err: (error as Error).message },
+          'insalan rank lookup failed'
+        )
+        continue
+      }
+      if (row.status === 'ranked') report.ranked++
+      else if (row.status === 'unranked') report.unranked++
+      else if (row.status === 'not-found') report.notFound++
+      else if (row.status === 'invalid') report.invalid++
+    }
+
+    return report
+  }
+
+  /** Rewrites the stored entrants from the organiser's list. */
+  private async store(roster: Roster, existing: LanEntrant[]) {
+    const tournament = INSALAN_TOURNAMENT.key
     const byKey = new Map(existing.map((row) => [`${row.teamExternalId}|${row.riotId}`, row]))
     const kept = new Set<number>()
 
@@ -99,39 +163,7 @@ export class InsalanSyncService {
         .delete()
     }
 
-    const tracked = await this.trackedPuuids()
-    const ranks = new Map<string, LeagueEntryDto | null>()
-    const report: InsalanSyncReport = {
-      teams: roster.teams.length,
-      players: rows.length,
-      ranked: 0,
-      unranked: 0,
-      notFound: 0,
-      invalid: 0,
-      failed: 0,
-      removed: gone.length,
-    }
-
-    for (const row of rows) {
-      try {
-        await this.rank(row, tracked, ranks, now)
-      } catch (error) {
-        // A dead key fails every player the same way: stop instead of spending the budget.
-        if (error instanceof RiotKeyRejectedError) throw error
-        report.failed++
-        this.logger?.warn(
-          { riotId: row.riotId, err: (error as Error).message },
-          'insalan rank lookup failed'
-        )
-        continue
-      }
-      if (row.status === 'ranked') report.ranked++
-      else if (row.status === 'unranked') report.unranked++
-      else if (row.status === 'not-found') report.notFound++
-      else if (row.status === 'invalid') report.invalid++
-    }
-
-    return report
+    return { rows, removed: gone.length }
   }
 
   /** Riot IDs Pasen already follows, so their puuid costs no call. */
