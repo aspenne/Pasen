@@ -29,12 +29,15 @@ export function rosterOrder(members: Member[], scope: QueueScope): { member: Mem
 /** Boards that are a rate: a 100 % on three games is not a week's best. */
 const RATE_BOARDS = new Set(['winRate', 'kda', 'csPerMinute', 'visionPerGame', 'deathsPerGame'])
 
-/** A board's top three, leaving out anyone under the minimum games on a rate board. */
-export function boardLeaders(board: Board, totals: MemberTotals[], minimumGames: number) {
+/** Whether a board needs a minimum of games to mean anything. */
+export const isRateBoard = (board: Board) => RATE_BOARDS.has(board.key)
+
+/** A board's top entries, three unless told otherwise, leaving out anyone under the minimum games on a rate board. */
+export function boardLeaders(board: Board, totals: MemberTotals[], minimumGames: number, limit = 3) {
   const games = new Map(totals.map((total) => [total.memberSlug, total.games]))
   return board.entries
-    .filter((entry) => !RATE_BOARDS.has(board.key) || (games.get(entry.memberSlug) ?? 0) >= minimumGames)
-    .slice(0, 3)
+    .filter((entry) => !isRateBoard(board) || (games.get(entry.memberSlug) ?? 0) >= minimumGames)
+    .slice(0, limit)
 }
 
 export type TierBand = { tier: string | null; members: { member: Member; index: number }[] }

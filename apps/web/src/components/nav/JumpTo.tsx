@@ -49,7 +49,7 @@ export function JumpToButton({ onOpen }: { onOpen: () => void }) {
        * the two never disagree where both are present.
        */
       aria-label="Jump to…"
-      className="tap flex h-10 items-center gap-2.5 rounded-[8px] bg-panel px-3.5 text-ink-muted transition-colors hover:bg-panel-raised min-[900px]:w-[210px]"
+      className="tap flex h-10 items-center gap-2.5 control px-3.5 text-ink-muted transition-colors hover:bg-panel-raised min-[900px]:w-[210px]"
     >
       <SearchIcon className="size-[17px] shrink-0" aria-hidden />
       <span className="hidden flex-1 text-left text-[15px] font-medium sm:inline">Jump to…</span>

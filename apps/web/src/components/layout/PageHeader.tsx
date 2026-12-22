@@ -53,7 +53,7 @@ export type PageTab = {
  */
 export function PageTabs({ tabs, label, filters }: { tabs: PageTab[]; label: string; filters?: ReactNode }) {
   return (
-    <div className="border-b border-line-strong">
+    <div className="border-b border-line">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <nav aria-label={label} className="-mb-px flex gap-7 overflow-x-auto">
           {tabs.map((tab) => (
@@ -63,7 +63,7 @@ export function PageTabs({ tabs, label, filters }: { tabs: PageTab[]; label: str
               params={tab.params as never}
               search={tab.search as never}
               activeOptions={{ exact: tab.exact ?? false, includeSearch: tab.matchSearch ?? false }}
-              className="flex h-[46px] shrink-0 items-center border-b-[3px] text-[16px] whitespace-nowrap transition-colors"
+              className="flex h-[46px] shrink-0 items-center border-b-2 text-[16px] whitespace-nowrap transition-colors"
               activeProps={{ className: 'border-accent font-bold text-ink', 'aria-current': 'page' }}
               inactiveProps={{ className: 'border-transparent font-medium text-ink-muted hover:text-ink' }}
             >

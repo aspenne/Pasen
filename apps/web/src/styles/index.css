@@ -4,47 +4,46 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Style 18 - slate and periwinkle.
+ * Style 19 - near-black and periwinkle.
  *
- * A lifted slate ground under opaque panels, one periwinkle key, and a softer
- * win green and loss red that sit on the panels without shouting. The values
- * are the `sv-*` variables of the design file, under the names the site has
- * always used, so every page picks them up without being rewritten.
+ * A near-black ground, panels one step above it and outlined by a hairline,
+ * and one periwinkle key kept for what can be acted on or is selected. Green
+ * and red are results, never decoration.
  */
 @theme {
-  /* The side bar and the bottom bar: the one surface darker than the page. */
-  --color-nav: #1c1e2b;
-  --color-ground: #252838;
-  --color-panel: #2f3347;
+  /* The side bar and the bottom bar share the ground; a hairline parts them. */
+  --color-nav: #11131b;
+  --color-ground: #11131b;
+  --color-panel: #181b26;
   /* A control on a panel, a hovered row, a menu. */
-  --color-panel-raised: #3d425c;
+  --color-panel-raised: #232838;
   /* Anything that floats over the page - menus, dialogs - must be opaque. */
-  --color-panel-solid: #3d425c;
+  --color-panel-solid: #232838;
   /* The hairline between rows, and the stronger rule under a strip of tabs. */
-  --color-line: #3b4059;
-  --color-line-strong: #4f5678;
+  --color-line: #2a3042;
+  --color-line-strong: #3b435a;
 
-  --color-ink: #f1f2fa;
+  --color-ink: #f2f4fa;
   /*
    * The design has two levels of text, not three. Muted and dim are the same
-   * value: 7.0:1 on a panel, 5.4:1 on a raised control.
+   * value: 7.4:1 on a panel, 6.3:1 on a raised control.
    */
-  --color-ink-muted: #b8bdd8;
-  --color-ink-dim: #b8bdd8;
+  --color-ink-muted: #a3aac2;
+  --color-ink-dim: #a3aac2;
   /* Sits over splash art. */
   --color-ink-warm: #d6d9ec;
 
   /* The key: the active link, the active tab, a primary button. */
   --color-accent: #8e9bff;
-  --color-accent-soft: #3a3f66;
+  --color-accent-soft: #2a2f52;
   --color-on-accent: #14162a;
   /* Text that leads somewhere: "Show 5 more games", "Both teams". */
   --color-link: #b3bcff;
 
-  --color-win: #79dda7;
-  --color-loss: #ff9d9d;
-  --color-win-soft: #2f4a4c;
-  --color-loss-soft: #4b3a4b;
+  --color-win: #5fd39a;
+  --color-loss: #ff8a8a;
+  --color-win-soft: #19372c;
+  --color-loss-soft: #40252d;
 
   /* Kept for the shapes that still use it; the style has no angles. */
   --cut: 0px;
@@ -101,7 +100,7 @@
   --color-tier-grandmaster: #e5646a;
   --color-tier-challenger: #f0cb6b;
   /* Tracks --color-ink-dim: unranked is written as dim text, not as a crest. */
-  --color-tier-unranked: #b8bdd8;
+  --color-tier-unranked: #a3aac2;
 }
 
 /* What shadcn components read. Every value points back at the palette above. */
@@ -222,6 +221,20 @@
   }
 }
 
+/* A block of content on the page: one step above the ground, outlined. */
+@utility panel {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background-color: var(--color-panel);
+}
+
+/* A control on the ground, beside a title: the same outline, tighter corners. */
+@utility control {
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background-color: var(--color-panel);
+}
+
 /*
  * A 44px hit area on touch, and nothing at all under a mouse.
  *
@@ -249,21 +262,21 @@
  */
 @keyframes pasen-pulse {
   70% {
-    box-shadow: 0 0 0 9px rgb(255 157 157 / 0);
+    box-shadow: 0 0 0 9px rgb(255 138 138 / 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgb(255 157 157 / 0);
+    box-shadow: 0 0 0 0 rgb(255 138 138 / 0);
   }
 }
 
 .live-dot {
-  box-shadow: 0 0 0 0 rgb(255 157 157 / 0.55);
+  box-shadow: 0 0 0 0 rgb(255 138 138 / 0.55);
   animation: pasen-pulse 2.2s infinite;
 }
 
 /* The same signal on a player's avatar while they are in a game. */
 .live-ring {
-  box-shadow: 0 0 0 0 rgb(255 157 157 / 0.55);
+  box-shadow: 0 0 0 0 rgb(255 138 138 / 0.55);
   animation: pasen-pulse 2.2s infinite;
 }
 
@@ -501,7 +514,7 @@
     background: rgb(255 62 41 / 0.6);
   }
   to {
-    background: rgb(255 157 157 / 0);
+    background: rgb(255 138 138 / 0);
   }
 }
 

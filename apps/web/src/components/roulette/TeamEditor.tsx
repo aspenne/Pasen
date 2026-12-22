@@ -48,7 +48,7 @@ export function TeamEditor({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-[12px] bg-panel px-5 py-[18px]">
+    <section className="flex flex-col gap-4 panel px-5 py-[18px]">
       <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {(['blue', 'red'] as const).map((side) => (
           <div key={side} className="flex flex-col gap-2">

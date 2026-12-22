@@ -19,7 +19,7 @@ const CHAMPION_PREVIEW = 6
 export type IconOf = (memberSlug: string | null) => number | null
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">{children}</p>
+  return <p className="panel px-5 py-4 text-[15px] text-ink-muted">{children}</p>
 }
 
 /** A member links to their page, on their customs; a friend off the roster is just a name. */
@@ -112,7 +112,7 @@ export function CustomPlayers({
 
   return (
     <div className="flex flex-col gap-[18px] min-[1200px]:flex-row min-[1200px]:items-start">
-      <section className="min-w-0 flex-1 overflow-x-auto rounded-[12px] bg-panel px-5 pt-2.5 pb-2">
+      <section className="min-w-0 flex-1 overflow-x-auto panel px-5 pt-2.5 pb-2">
         <div className={wide ? 'min-w-[1060px]' : 'min-w-[520px]'}>
           <div className="flex h-7 items-center gap-5">
             <span className="w-[22px] shrink-0" />
@@ -175,7 +175,7 @@ export function CustomPlayers({
         </div>
       </section>
 
-      <section className="rounded-[12px] bg-panel px-5 pt-[18px] pb-1.5 min-[1200px]:w-[360px] min-[1200px]:shrink-0">
+      <section className="panel px-5 pt-[18px] pb-1.5 min-[1200px]:w-[360px] min-[1200px]:shrink-0">
         <h2 className="flex h-7 items-center text-[19px] font-bold text-ink">Most wins together</h2>
         {duos.length === 0 ? (
           <p className="py-3 text-[15px] text-ink-muted">No pair has played two inhouses on the same side yet.</p>
@@ -227,7 +227,7 @@ export function CustomRecords({
   return (
     <div className="flex flex-col gap-[18px]">
       {dashboard.records.length > 0 && (
-        <section className="overflow-x-auto rounded-[12px] bg-panel px-5 pt-4 pb-1.5">
+        <section className="overflow-x-auto panel px-5 pt-4 pb-1.5">
           <h2 className="flex h-7 items-center text-[19px] font-bold text-ink">Best single games</h2>
           <ul className="min-w-[600px] divide-y divide-line">
             {dashboard.records.map((record) => (
@@ -262,7 +262,7 @@ export function CustomRecords({
       )}
 
       <div className="flex flex-col gap-[18px] min-[1200px]:flex-row min-[1200px]:items-start">
-        <section className="min-w-0 flex-1 overflow-x-auto rounded-[12px] bg-panel px-5 pt-4 pb-2">
+        <section className="min-w-0 flex-1 overflow-x-auto panel px-5 pt-4 pb-2">
           <h2 className="flex h-7 items-center text-[19px] font-bold text-ink">Most picked champions</h2>
           {dashboard.champions.length === 0 ? (
             <p className="py-3 text-[15px] text-ink-muted">No champion has been picked twice yet.</p>
@@ -306,7 +306,7 @@ export function CustomRecords({
           )}
         </section>
 
-        <section className="rounded-[12px] bg-panel px-5 pt-[18px] pb-1.5 min-[1200px]:w-[360px] min-[1200px]:shrink-0">
+        <section className="panel px-5 pt-[18px] pb-1.5 min-[1200px]:w-[360px] min-[1200px]:shrink-0">
           <h2 className="flex h-7 items-center text-[19px] font-bold text-ink">
             All {dashboard.counted} {dashboard.counted === 1 ? 'game' : 'games'}
           </h2>

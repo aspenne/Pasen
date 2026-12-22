@@ -32,17 +32,17 @@ export function FearlessGames({
   const excludedIds = board.games.filter((game) => game.excluded).map((game) => game.id)
 
   if (board.games.length === 0) {
-    return <p className="bg-panel px-4 py-3 text-[13px] text-ink-muted">No game sent for this night yet.</p>
+    return <p className="panel px-4 py-3 text-[13px] text-ink-muted">No game sent for this night yet.</p>
   }
 
   return (
     <section className="space-y-1.5">
-      <h2 className="text-[11px] uppercase tracking-[0.15em] text-ink-dim">Games</h2>
+      <h2 className="text-[18px] font-bold text-ink">Games</h2>
       <ul className="space-y-1.5">
         {board.games.map((game) => (
           <li
             key={game.id}
-            className={`flex flex-wrap items-center gap-x-4 gap-y-2 bg-panel px-4 py-3 ${game.excluded ? 'opacity-60' : ''}`}
+            className={`flex flex-wrap items-center gap-x-4 gap-y-2 panel px-4 py-3 ${game.excluded ? 'opacity-60' : ''}`}
           >
             <div className="min-w-[8rem]">
               <Link
@@ -53,7 +53,7 @@ export function FearlessGames({
               >
                 {game.number ? `Game ${game.number}` : 'Left out'}
               </Link>
-              <div className="tnum text-[11px] text-ink-dim">
+              <div className="tnum text-[13px] text-ink-dim">
                 {game.label ? `${game.label} · ` : ''}
                 ended{' '}
                 {new Date(game.endedAt).toLocaleTimeString('en-GB', {
@@ -68,7 +68,7 @@ export function FearlessGames({
               {(['ORDER', 'CHAOS'] as const).map((side) => (
                 <div key={side} className="flex items-center gap-1">
                   {/* Named, not coloured: green and red already mean won and lost on this site. */}
-                  <span className="mr-1 text-[10px] uppercase tracking-[0.12em] text-ink-dim">
+                  <span className="mr-1 text-[13px] text-ink-dim">
                     {side === 'ORDER' ? 'Blue' : 'Red'}
                   </span>
                   {game.picks
@@ -96,7 +96,7 @@ export function FearlessGames({
                     game.excluded ? excludedIds.filter((id) => id !== game.id) : [...excludedIds, game.id]
                   )
                 }
-                className="tap text-[12px] text-ink-dim underline-offset-2 hover:text-ink hover:underline disabled:opacity-60"
+                className="tap text-[13px] text-ink-dim underline-offset-2 hover:text-ink hover:underline disabled:opacity-60"
               >
                 {game.excluded ? 'Count it again' : 'Leave out'}
               </button>

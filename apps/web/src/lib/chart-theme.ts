@@ -6,14 +6,14 @@
  */
 export const CHART = {
   /* The panel is opaque now, so this is simply its value. */
-  surface: '#2f3347',
-  ink: '#f1f2fa',
-  inkMuted: '#b8bdd8',
-  inkDim: '#b8bdd8',
-  line: '#3b4059',
+  surface: '#181b26',
+  ink: '#f2f4fa',
+  inkMuted: '#a3aac2',
+  inkDim: '#a3aac2',
+  line: '#2a3042',
   accent: '#8e9bff',
-  win: '#79dda7',
-  loss: '#ff9d9d',
+  win: '#5fd39a',
+  loss: '#ff8a8a',
 } as const
 
 /**
@@ -21,7 +21,7 @@ export const CHART = {
  * rainbow. The lowest step sits almost on the card so an empty day in the
  * activity calendar reads as absence rather than as a small value.
  */
-export const SEQUENTIAL_ACCENT = ['#353a52', '#4b527d', '#626aa8', '#7883d4', '#8e9bff']
+export const SEQUENTIAL_ACCENT = ['#232838', '#3d4474', '#5862a3', '#737fd1', '#8e9bff']
 
 /**
  * Diverging ramp for polarity, anchored on a neutral midpoint, stepped in OKLab
@@ -30,7 +30,7 @@ export const SEQUENTIAL_ACCENT = ['#353a52', '#4b527d', '#626aa8', '#7883d4', '#
  * The two ends measure deltaE 16.8 under deuteranopia - the tightest view for
  * this pair, and the reason the red is the saturated one rather than a coral.
  */
-export const DIVERGING_WINRATE = ['#ff9d9d', '#946b79', '#3d425c', '#58887e', '#79dda7']
+export const DIVERGING_WINRATE = ['#ff8a8a', '#93606b', '#343b50', '#4b8775', '#5fd39a']
 
 /**
  * Thresholds for a win rate, centred on 50 rather than on the data, so the
@@ -60,7 +60,7 @@ export const baseOptions = {
    */
   grid: { left: 40, right: 16, top: 16, bottom: 28 },
   tooltip: {
-    backgroundColor: '#3d425c',
+    backgroundColor: '#232838',
     borderColor: CHART.line,
     borderWidth: 1,
     padding: [9, 12],

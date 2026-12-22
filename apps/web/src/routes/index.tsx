@@ -37,7 +37,7 @@ function FrontPage() {
           <span className="text-[28px] font-bold text-ink">Pasen</span>
           <Link
             to="/account"
-            className="flex h-10 items-center rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
+            className="flex h-10 items-center control px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
           >
             {session?.authenticated ? 'Account' : 'Sign in'}
           </Link>
@@ -55,11 +55,11 @@ function FrontPage() {
           {isPending ? (
             <Skeleton className="h-[96px] rounded-[12px]" />
           ) : isError || !data ? (
-            <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+            <p className="panel px-5 py-4 text-[15px] text-ink-muted">
               Could not load the groups. Reload the page in a moment.
             </p>
           ) : data.groups.length === 0 ? (
-            <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">No group yet.</p>
+            <p className="panel px-5 py-4 text-[15px] text-ink-muted">No group yet.</p>
           ) : (
             <ul className="flex flex-col gap-3.5">
               {data.groups.map((group) => (
@@ -83,7 +83,7 @@ function GroupTile({ group, staticData }: { group: GroupCard; staticData: Static
       to="/$group"
       params={{ group: group.slug }}
       search={{ scope: SITE_SCOPE }}
-      className="group/tile flex flex-wrap items-center justify-between gap-x-5 gap-y-4 rounded-[12px] bg-panel px-6 py-[22px] transition-colors hover:bg-panel-raised"
+      className="group/tile flex flex-wrap items-center justify-between gap-x-5 gap-y-4 panel px-6 py-[22px] transition-colors hover:bg-panel-raised"
     >
       <div className="flex min-w-0 flex-col gap-1.5">
         <h2 className="truncate text-[22px] font-bold text-ink">{group.name}</h2>

@@ -55,7 +55,7 @@ export function CustomTitle({
               setEditing(true)
             }}
             aria-label="Rename this game"
-            className="tap inline-flex h-10 shrink-0 items-center gap-2 rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
+            className="tap inline-flex h-10 shrink-0 items-center gap-2 control px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
           >
             <PencilIcon className="size-4" aria-hidden />
             Rename
@@ -91,7 +91,7 @@ export function CustomTitle({
           // Escape abandons the edit, the way every inline editor does.
           if (event.key === 'Escape') setEditing(false)
         }}
-        className={`${TITLE_CLASS} min-w-0 flex-1 basis-[16rem] h-12 rounded-[8px] bg-panel px-3 focus:ring-2 focus:ring-accent outline-none placeholder:text-ink-dim`}
+        className={`${TITLE_CLASS} min-w-0 flex-1 basis-[16rem] h-12 control px-3 focus:ring-2 focus:ring-accent outline-none placeholder:text-ink-dim`}
       />
       <div className="flex gap-1.5">
         <button
@@ -105,7 +105,7 @@ export function CustomTitle({
           type="button"
           onClick={() => setEditing(false)}
           disabled={rename.isPending}
-          className="tap h-10 rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink hover:bg-panel-raised"
+          className="tap h-10 control px-4 text-[15px] font-semibold text-ink hover:bg-panel-raised"
         >
           Cancel
         </button>

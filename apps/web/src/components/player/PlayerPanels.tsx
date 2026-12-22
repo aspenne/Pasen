@@ -3,7 +3,7 @@ import { ChevronDownIcon, ChevronsUpDownIcon, Gamepad2Icon } from 'lucide-react'
 import { PLATFORM_SHORT, type Platform } from '@pasen/shared'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
-import { ResultPlate } from '@/components/GameRow'
+import { ResultLabel } from '@/components/GameRow'
 import type { ChampionPoolEntry, LadderStanding, MatchHistoryEntry, MemberRank, StaticData } from '@/lib/api'
 import type { ComparisonRow } from '@/lib/compare'
 import { championSplash, profileIcon } from '@/lib/ddragon'
@@ -18,12 +18,11 @@ const QUEUE_NAMES: Record<string, string> = {
 const QUEUE_ORDER = ['RANKED_SOLO_5x5', 'RANKED_FLEX_SR']
 const APEX = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER'])
 
-/** "Grandmaster", from "GRANDMASTER"; "Emerald 2" below the apex. */
+/** "Grandmaster", from "GRANDMASTER"; "Emerald II" below the apex. */
 function tierLabel(rank: MemberRank): string {
   const tier = (rank.tier ?? '').toUpperCase()
   const name = tier.charAt(0) + tier.slice(1).toLowerCase()
-  const roman: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4' }
-  return APEX.has(tier) || !rank.rank ? name : `${name} ${roman[rank.rank] ?? rank.rank}`
+  return APEX.has(tier) || !rank.rank ? name : `${name} ${rank.rank}`
 }
 
 /** "12 Dec". */
@@ -67,7 +66,7 @@ export function ProfileHero({
     })
 
   return (
-    <section className="flex overflow-hidden rounded-[12px] bg-panel min-[1100px]:h-[236px]">
+    <section className="flex overflow-hidden panel min-[1100px]:min-h-[236px]">
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-6 p-6">
         <div className="flex items-center gap-[18px]">
           {icon ? (
@@ -101,11 +100,10 @@ export function ProfileHero({
                   : null,
                 rank.decay
                   ? rank.decay.inactive || rank.decay.daysLeft === 0
-                    ? `decaying, −${rank.decay.lpPerDay} LP a day`
-                    : `decays in ${rank.decay.daysLeft} ${rank.decay.daysLeft === 1 ? 'day' : 'days'}`
+                    ? `Decaying, −${rank.decay.lpPerDay} LP a day`
+                    : `Decays in ${rank.decay.daysLeft} ${rank.decay.daysLeft === 1 ? 'day' : 'days'}`
                   : null,
               ].filter(Boolean) as string[]
-              const note = notes.join(', ')
               return (
                 <div key={rank.queueType} className="flex min-w-[220px] flex-1 gap-3 min-[1100px]:max-w-[290px]">
                   {crest && <img src={crest} alt="" aria-hidden width={38} height={38} className="size-[38px] shrink-0" />}
@@ -117,11 +115,11 @@ export function ProfileHero({
                     <span className="text-[14px] font-medium text-ink-muted">
                       {QUEUE_NAMES[rank.queueType] ?? rank.queueType}, {rank.wins}W {rank.losses}L
                     </span>
-                    {note && (
-                      <span className="text-[14px] font-medium text-ink-muted">
-                        {note.charAt(0).toUpperCase() + note.slice(1)}
+                    {notes.map((note) => (
+                      <span key={note} className="text-[14px] font-medium text-ink-muted">
+                        {note}
                       </span>
-                    )}
+                    ))}
                   </div>
                 </div>
               )
@@ -132,6 +130,8 @@ export function ProfileHero({
       {splash && (
         <div className="relative hidden w-[364px] shrink-0 overflow-hidden min-[1100px]:block">
           <img src={splash} alt="" aria-hidden className="absolute inset-0 size-full max-w-none object-cover object-[30%_20%]" />
+          {/* The art fades into the card rather than stopping on an edge. */}
+          <span aria-hidden className="absolute inset-y-0 left-0 w-2/5 bg-gradient-to-r from-panel to-transparent" />
         </div>
       )}
     </section>
@@ -154,14 +154,14 @@ export function Segmented<T extends string | number | null>({
   ground?: string
 }) {
   return (
-    <div role="group" aria-label={label} className={`flex h-10 items-center gap-0.5 rounded-[8px] p-1 ${ground}`}>
+    <div role="group" aria-label={label} className={`flex h-10 items-center gap-0.5 rounded-[8px] border border-line p-1 ${ground}`}>
       {options.map((option) => (
         <button
           key={String(option.value)}
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`flex h-8 items-center rounded-[6px] px-3.5 text-[14px] transition-colors ${
+          className={`flex h-[30px] items-center rounded-[6px] px-3.5 text-[14px] transition-colors ${
             option.value === value ? 'bg-panel-raised font-bold text-ink' : 'font-medium text-ink-muted hover:text-ink'
           }`}
         >
@@ -175,7 +175,7 @@ export function Segmented<T extends string | number | null>({
 /** The player's figures beside the group's average and best. */
 export function AgainstGroup({ rows, name }: { rows: ComparisonRow[]; name: string }) {
   return (
-    <section className="flex-1 rounded-[12px] bg-panel px-5 pt-[18px] pb-2">
+    <section className="flex-1 panel px-5 pt-[18px] pb-2">
       <h2 className="flex h-7 items-center text-[19px] font-bold text-ink">Against the group</h2>
       <div className="flex h-7 items-center gap-5 text-[13px] font-medium text-ink-muted">
         <span className="flex-1" />
@@ -202,7 +202,7 @@ export function LastGames({ entries, staticData }: { entries: MatchHistoryEntry[
   const decided = entries.filter((entry) => !entry.remake)
   const won = decided.filter((entry) => entry.win).length
   return (
-    <section className="flex-1 rounded-[12px] bg-panel px-5 pt-[18px] pb-2">
+    <section className="flex-1 panel px-5 pt-[18px] pb-2">
       <h2 className="flex h-7 items-center justify-between gap-3">
         <span className="text-[19px] font-bold text-ink">Last {entries.length} games</span>
         <span
@@ -238,7 +238,7 @@ export function LastGames({ entries, staticData }: { entries: MatchHistoryEntry[
               </span>
             </span>
             <span className="w-[54px] shrink-0">
-              <ResultPlate win={entry.win} remake={entry.remake} />
+              <ResultLabel win={entry.win} remake={entry.remake} />
             </span>
             <span className="tnum w-[88px] shrink-0 text-right text-[15px] font-bold text-ink">
               {entry.kills} / {entry.deaths} / {entry.assists}
@@ -281,11 +281,11 @@ export function ChampionTable({ entries, staticData }: { entries: ChampionPoolEn
   }
 
   if (entries.length === 0) {
-    return <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">No champion played in this queue.</p>
+    return <p className="panel px-5 py-4 text-[15px] text-ink-muted">No champion played in this queue.</p>
   }
 
   return (
-    <section className="overflow-x-auto rounded-[12px] bg-panel px-5 py-2.5">
+    <section className="overflow-x-auto panel px-5 py-2.5">
       <div className="min-w-[640px]">
         <div className="flex h-7 items-center gap-5">
           <span className="w-[220px] text-[13px] font-medium text-ink-muted">Champion</span>

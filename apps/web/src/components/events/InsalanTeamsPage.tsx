@@ -54,7 +54,7 @@ export function InsalanTeamsPage({ group }: { group: string }) {
   if (isPending) return <Skeleton className="h-[520px] rounded-[12px]" />
   if (isError || !board) {
     return (
-      <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+      <p className="panel px-5 py-4 text-[15px] text-ink-muted">
         Could not load the INSALAN teams. Reload the page in a moment.
       </p>
     )
@@ -114,7 +114,7 @@ export function InsalanTeamsPage({ group }: { group: string }) {
       </div>
 
       {teams.length === 0 ? (
-        <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+        <p className="panel px-5 py-4 text-[15px] text-ink-muted">
           No team read from insalan.fr yet. The list is refreshed every three hours.
         </p>
       ) : view === 'players' ? (
@@ -186,7 +186,7 @@ function AverageLine({ team, size = 22 }: { team: Team; size?: number }) {
 /** One of our teams: its place, average and status on the left, a card per player. */
 function Roster({ team, group, scope }: { team: Team; group: string; scope: QueueScope }) {
   return (
-    <li className="flex flex-col overflow-hidden rounded-[12px] bg-panel min-[1100px]:min-h-[236px] min-[1100px]:flex-row">
+    <li className="flex flex-col overflow-hidden panel min-[1100px]:min-h-[236px] min-[1100px]:flex-row">
       <div className="flex shrink-0 flex-col justify-between gap-4 p-5 min-[1100px]:w-[220px]">
         <div className="flex gap-2.5">
           <span className="tnum pt-[3px] text-[16px] font-bold text-ink-muted">{team.place ?? '–'}</span>
@@ -277,7 +277,7 @@ function PlayerCard({ player, group, scope }: { player: InsalanPlayer; group: st
 /** A team of the field: place, name, average, and its players' ranks. */
 function TeamCard({ team }: { team: Team }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-[12px] bg-panel px-4 py-[15px]">
+    <li className="flex min-w-0 flex-col gap-2 panel px-4 py-[15px]">
       <span className="flex min-w-0 items-center gap-2.5">
         <span className="tnum text-[16px] font-bold text-ink-muted">{team.place ?? '–'}</span>
         <span className="truncate text-[16px] font-bold text-ink">{team.name}</span>
@@ -305,7 +305,7 @@ function PlayersLadder({ teams, group, scope }: { teams: Team[]; group: string; 
   const ladder = playersLadder(teams)
   let place = 0
   return (
-    <section className="overflow-x-auto rounded-[12px] bg-panel px-5 pt-2.5 pb-2">
+    <section className="overflow-x-auto panel px-5 pt-2.5 pb-2">
       <div className="min-w-[640px]">
         <div className="flex h-7 items-center gap-5 text-[13px] font-medium text-ink-muted">
           <span className="w-[28px] shrink-0" />

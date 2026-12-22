@@ -72,7 +72,7 @@ function RoulettePage() {
   if (roulette.isPending) return <Skeleton className="h-[600px] rounded-[12px]" />
   if (roulette.isError || !view) {
     return (
-      <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+      <p className="panel px-5 py-4 text-[15px] text-ink-muted">
         Could not load the roulette. It will try again in a moment.
       </p>
     )
@@ -145,7 +145,7 @@ function RoulettePage() {
       )}
 
       {!lobby ? (
-        <p className="max-w-[640px] rounded-[12px] bg-panel px-5 py-4 text-[15px] leading-[1.45] text-ink-muted">
+        <p className="max-w-[640px] panel px-5 py-4 text-[15px] leading-[1.45] text-ink-muted">
           No lobby yet. Open a custom lobby in League with Pasen Capture running on one of the PCs, and the
           ten players show up here before you press Start{admin ? ', or set the teams by hand.' : '.'}
         </p>
@@ -261,7 +261,7 @@ function ActionButton({
       disabled={disabled}
       onClick={onClick}
       className={`tap flex h-10 items-center rounded-[8px] px-4 text-[15px] transition-colors disabled:opacity-60 ${
-        primary ? 'bg-accent font-bold text-on-accent hover:opacity-90' : 'bg-panel font-semibold text-ink hover:bg-panel-raised'
+        primary ? 'bg-accent font-bold text-on-accent hover:opacity-90' : 'border border-line bg-panel font-semibold text-ink hover:bg-panel-raised'
       }`}
     >
       {children}

@@ -59,7 +59,7 @@ function CustomGamePage() {
     return (
       <div className="flex flex-col gap-4">
         {back}
-        <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+        <p className="panel px-5 py-4 text-[15px] text-ink-muted">
           That custom is not in this group.
         </p>
       </div>

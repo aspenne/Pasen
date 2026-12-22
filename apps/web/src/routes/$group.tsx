@@ -154,7 +154,7 @@ function GroupLayout() {
 
               <main className={`@container min-w-0 flex-1 px-4 pt-4 pb-7 min-[900px]:px-7 ${claimed ? 'min-[900px]:pt-7' : ''}`}>
                 {error ? (
-                  <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+                  <p className="panel px-5 py-4 text-[15px] text-ink-muted">
                     No group called “{group}”.
                   </p>
                 ) : (

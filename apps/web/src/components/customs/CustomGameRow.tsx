@@ -5,13 +5,13 @@ import { useState } from 'react'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
 import type { CustomGame, CustomTeam, StaticData } from '@/lib/api'
-import { customResult, customTitle } from '@/lib/customs'
-import { duration } from '@/lib/format'
+import { customName, customResult } from '@/lib/customs'
+import { clockTime, duration } from '@/lib/format'
 
 /**
- * One custom in the list. Folded, it is a line: name, when, how long, the
- * kill score and who won. Unfolded, both teams side by side, without leaving
- * the page; the full scoreboard is a link away.
+ * One custom in the list. Folded, it is both teams as their champions either
+ * side of the kill score. Unfolded, who played what, without leaving the page;
+ * the full scoreboard is a link away.
  */
 export function CustomGameRow({
   game,
@@ -28,6 +28,7 @@ export function CustomGameRow({
 }) {
   const [open, setOpen] = useState(false)
   const result = customResult(game)
+  const name = customName(game)
   const panelId = `custom-${game.id}-teams`
   const blue = game.teams.find((team) => team.side === 'ORDER')
   const red = game.teams.find((team) => team.side === 'CHAOS')
@@ -39,40 +40,31 @@ export function CustomGameRow({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="group flex min-h-[58px] w-full flex-wrap items-center gap-x-6 gap-y-1 py-2 text-left"
+        className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 py-3 text-left hover:opacity-90"
       >
-        <span className="flex min-w-0 flex-1 basis-[220px] items-center gap-2">
-          <span className="truncate text-[16px] font-semibold text-ink group-hover:text-link">{customTitle(game)}</span>
-          {game.againstBots && (
-            <span className="shrink-0 rounded-[6px] bg-panel-raised px-1.5 py-0.5 text-[12px] font-semibold text-ink-muted">
-              vs bots
+        <span className="tnum order-1 w-[52px] shrink-0 text-[15px] font-medium text-ink-muted">
+          {clockTime(game.playedAt, timezone)}
+        </span>
+        <TeamIcons team={blue} staticData={staticData} className="order-5 @[760px]:order-2 @[760px]:justify-end" />
+        <span className="order-2 flex flex-1 flex-col items-center @[760px]:order-3 @[760px]:w-[150px] @[760px]:flex-none">
+          {blue && red && (
+            <span className="tnum text-[20px] leading-tight text-ink-muted">
+              <Kills team={blue} /> – <Kills team={red} />
             </span>
           )}
+          <span className="text-center text-[13px] font-medium text-ink-muted">
+            {result.text}
+            {game.againstBots && ', vs bots'}
+          </span>
+          {name && <span className="max-w-full truncate text-[13px] font-semibold text-ink">{name}</span>}
         </span>
-        <span className="w-[160px] shrink-0 text-[15px] font-medium text-ink-muted">
-          {new Date(game.playedAt).toLocaleString('en-GB', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-            timeZone: timezone,
-          })}
-        </span>
-        <span className="tnum hidden w-[60px] shrink-0 text-right text-[15px] font-medium text-ink-muted sm:block">
+        <TeamIcons team={red} staticData={staticData} className="order-6 @[760px]:order-4" />
+        <span className="tnum order-3 w-[44px] shrink-0 text-right text-[15px] font-medium text-ink-muted @[760px]:order-5">
           {duration(game.duration)}
-        </span>
-        <span className="tnum hidden w-[90px] shrink-0 text-right text-[15px] font-bold text-ink sm:block">
-          {blue && red ? `${blue.kills} – ${red.kills}` : ''}
-        </span>
-        <span
-          className={`w-[130px] shrink-0 text-[15px] font-semibold ${result.tone === 'text-ink-dim' ? 'text-ink-muted' : 'text-ink'}`}
-        >
-          {result.text}
         </span>
         <ChevronDownIcon
           aria-hidden
-          className={`size-[18px] shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`order-4 size-[18px] shrink-0 text-ink-muted transition-transform @[760px]:order-6 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -95,6 +87,36 @@ export function CustomGameRow({
         </div>
       )}
     </li>
+  )
+}
+
+/** A side's kills, heavier for the side that won. */
+function Kills({ team }: { team: CustomTeam }) {
+  return <span className={team.won ? 'font-bold text-ink' : 'font-medium'}>{team.kills}</span>
+}
+
+/** A side as its champions, the beaten one held back. A line of its own on a phone. */
+function TeamIcons({ team, staticData, className }: { team?: CustomTeam; staticData?: StaticData; className: string }) {
+  return (
+    <span
+      className={`flex basis-full items-center gap-1.5 @[760px]:basis-0 @[760px]:flex-1 ${className} ${
+        team?.won === false ? 'opacity-55' : ''
+      }`}
+    >
+      <span className="w-9 text-[13px] font-medium text-ink-muted @[760px]:hidden">
+        {team?.side === 'ORDER' ? 'Blue' : 'Red'}
+      </span>
+      {team?.players.map((player) => (
+        <ChampionIcon
+          key={player.riotId}
+          championId={player.championId}
+          championName={player.championName}
+          staticData={staticData}
+          size={36}
+          className="!rounded-[8px]"
+        />
+      ))}
+    </span>
   )
 }
 

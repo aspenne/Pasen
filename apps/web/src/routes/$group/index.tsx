@@ -7,12 +7,11 @@ import { useShellTools } from '@/components/layout/shell'
 import { Reveal } from '@/components/Reveal'
 import { DayGameRow } from '@/components/GameRow'
 import { todayIn } from '@/lib/calendar'
-import { BestGame, DayStandingsPanel, LanRoadPanel, bestGame } from '@/components/today/TodayPanels'
+import { BestGame, DayFigures, DecaySoonPanel, LanRoadPanel, WhoPlayed, bestGame } from '@/components/today/TodayPanels'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type LesBoard } from '@/lib/api'
 import { dayStandings } from '@/lib/day'
 import { useStaticData } from '@/lib/ddragon'
-import { signed } from '@/lib/ladder'
 
 /** Enough to show what kind of day it was without scrolling past it. */
 const FEED_PREVIEW = 5
@@ -57,7 +56,7 @@ function Dashboard() {
 
   /*
    * A busy evening runs to thirty near-identical rows, which buries everything
-   * under them. The day's shape is above; the rest is one click away.
+   * under them. Who played is above; the rest is one click away.
    */
   const [expandedDay, setExpandedDay] = useState<string | null>(null)
   const showAll = expandedDay === `${selected}:${scope}`
@@ -82,113 +81,110 @@ function Dashboard() {
 
   const shell = useShellTools()
 
-  const summary = totals
-    ? totals.games === 0
-      ? selected === today
-        ? 'Nobody has played yet today.'
-        : 'Nobody played that day.'
-      : [
-          `${totals.games} ${totals.games === 1 ? 'game' : 'games'} on ${totals.championsPlayed} ${
-            totals.championsPlayed === 1 ? 'champion' : 'champions'
-          }`,
-          `${totals.wins} won`,
-          `${totals.losses} lost`,
-          ...(totals.remakes ? [`${totals.remakes} remade`] : []),
-          ...(dayLp !== null ? [`${signed(dayLp)} LP`] : []),
-        ].join(', ')
-    : null
+  const quiet =
+    totals?.games === 0 ? (selected === today ? 'Nobody has played yet today.' : 'Nobody played that day.') : null
 
   return (
-    <div className="grid gap-7 min-[1200px]:-mr-7 min-[1200px]:-mb-7 min-[1200px]:grid-cols-[minmax(0,1fr)_312px]">
-      <div className="flex min-w-0 flex-col gap-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[28px] leading-tight font-bold text-ink">{dayTitle(selected)}</h1>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Previous day"
-                onClick={() => setDate(shiftDate(selected, -1))}
-                className="tap flex size-10 items-center justify-center rounded-[8px] bg-panel text-ink hover:bg-panel-raised"
-              >
-                <ChevronLeftIcon className="size-[18px]" aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label="Next day"
-                disabled={selected >= today}
-                onClick={() => {
-                  const next = shiftDate(selected, 1)
-                  setDate(next >= today ? null : next)
-                }}
-                className="tap flex size-10 items-center justify-center rounded-[8px] bg-panel text-ink hover:bg-panel-raised disabled:opacity-45 disabled:hover:bg-panel"
-              >
-                <ChevronRightIcon className="size-[18px]" aria-hidden />
-              </button>
-            </div>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[28px] leading-tight font-bold text-ink">{dayTitle(selected)}</h1>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous day"
+              onClick={() => setDate(shiftDate(selected, -1))}
+              className="tap flex size-10 items-center justify-center control text-ink hover:bg-panel-raised"
+            >
+              <ChevronLeftIcon className="size-[18px]" aria-hidden />
+            </button>
+            <button
+              type="button"
+              aria-label="Next day"
+              disabled={selected >= today}
+              onClick={() => {
+                const next = shiftDate(selected, 1)
+                setDate(next >= today ? null : next)
+              }}
+              className="tap flex size-10 items-center justify-center control text-ink hover:bg-panel-raised disabled:opacity-45 disabled:hover:bg-panel"
+            >
+              <ChevronRightIcon className="size-[18px]" aria-hidden />
+            </button>
           </div>
-          <div className="flex items-center gap-2.5">
-            {shell?.queue}
-            <span className="hidden min-[900px]:contents min-[1200px]:hidden">{shell?.search}</span>
-          </div>
-        </header>
+        </div>
+        <div className="flex items-center gap-2.5">
+          {shell?.queue}
+          <span className="hidden min-[900px]:contents">{shell?.search}</span>
+        </div>
+      </header>
 
-        {summary && <p className="text-[16px] font-medium text-ink-muted">{summary}</p>}
+      {quiet && <p className="panel px-5 py-4 text-[15px] font-medium text-ink-muted">{quiet}</p>}
+      {totals && totals.games > 0 && <DayFigures totals={totals} lp={dayLp} />}
 
-        {best && (
-          <BestGame
-            match={best.match}
-            member={best.member}
-            staticData={staticData}
-            lp={feed?.lp ? (feed.lp[best.member.memberSlug] ?? 0) : null}
-          />
-        )}
+      <div className="grid items-start gap-5 min-[1200px]:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="@container flex min-w-0 flex-col gap-5">
+          {best && <BestGame match={best.match} member={best.member} staticData={staticData} />}
+          {standings.length > 0 && (
+            <WhoPlayed standings={standings} group={group} scope={scope} staticData={staticData} />
+          )}
 
-        {feedPending ? (
-          <Skeleton className="h-[360px] rounded-[12px]" />
-        ) : rows.length > 0 ? (
-          <section aria-label="Games" className="rounded-[12px] bg-panel pt-1 pr-[18px] pb-1.5 pl-4">
-            <Reveal token={`${selected}:${scope}`} className="divide-y divide-line">
-              {shown.map(({ match, member }) => (
-                <DayGameRow
-                  key={`${match.matchId}:${member.memberSlug}`}
-                  match={match}
-                  member={member}
-                  staticData={staticData}
-                  group={group}
-                  scope={scope}
-                  timezone={timezone}
-                />
-              ))}
-            </Reveal>
-            {hidden > 0 && (
-              <button
-                type="button"
-                onClick={() => setExpandedDay(`${selected}:${scope}`)}
-                className="flex h-10 items-center gap-2 text-[15px] font-semibold text-link hover:text-ink"
-              >
-                Show {hidden} more {hidden === 1 ? 'game' : 'games'}
-                <ChevronDownIcon className="size-[17px]" aria-hidden />
-              </button>
-            )}
-          </section>
-        ) : null}
+          {feedPending ? (
+            <Skeleton className="h-[360px] rounded-[12px]" />
+          ) : rows.length > 0 ? (
+            <section aria-labelledby="day-games" className="panel px-5 pt-4 pb-1.5">
+              <h2 id="day-games" className="flex min-h-7 items-center justify-between gap-3">
+                <span className="text-[18px] font-bold text-ink">Games</span>
+                <span className="text-[14px] font-medium text-ink-muted">{timezoneCity(timezone)} time</span>
+              </h2>
+              <Reveal token={`${selected}:${scope}`} className="mt-1 divide-y divide-line">
+                {shown.map(({ match, member }) => (
+                  <DayGameRow
+                    key={`${match.matchId}:${member.memberSlug}`}
+                    match={match}
+                    member={member}
+                    staticData={staticData}
+                    group={group}
+                    scope={scope}
+                    timezone={timezone}
+                  />
+                ))}
+              </Reveal>
+              {hidden > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setExpandedDay(`${selected}:${scope}`)}
+                  className="tap flex h-11 w-full items-center gap-2 border-t border-line text-[15px] font-semibold text-link hover:text-ink"
+                >
+                  Show {hidden} more {hidden === 1 ? 'game' : 'games'}
+                  <ChevronDownIcon className="size-[17px]" aria-hidden />
+                </button>
+              )}
+            </section>
+          ) : null}
+        </div>
 
-        {rows.length > 0 && <p className="text-[13px] font-medium text-ink-muted">Times in {timezone}</p>}
+        <aside className="flex min-w-0 flex-col gap-5">
+          {roads.map((board) => (
+            <LanRoadPanel key={board.event.key} board={board} group={group} scope={scope} />
+          ))}
+          {/* A countdown from now, which says nothing about a past day. */}
+          {selected === today && (
+            <DecaySoonPanel
+              members={overview?.members ?? []}
+              group={group}
+              scope={scope}
+              version={staticData?.version}
+            />
+          )}
+        </aside>
       </div>
-
-      <aside className="flex flex-col gap-7 rounded-[12px] bg-panel p-6 min-[1200px]:-mt-7 min-[1200px]:min-h-[calc(100vh-0px)] min-[1200px]:rounded-none min-[1200px]:py-7 min-[1200px]:pr-7 min-[1200px]:pl-6">
-        <div className="hidden min-[1200px]:block [&>button]:w-full [&>button]:bg-panel-raised">{shell?.search}</div>
-        <DayStandingsPanel standings={standings} group={group} scope={scope} staticData={staticData} />
-        {roads.map((board) => (
-          <div key={board.event.key} className="flex flex-col gap-7">
-            <hr className="border-line" />
-            <LanRoadPanel board={board} group={group} scope={scope} />
-          </div>
-        ))}
-      </aside>
     </div>
   )
+}
+
+/** "Paris", from "Europe/Paris". */
+function timezoneCity(timezone: string): string {
+  return (timezone.split('/').at(-1) ?? timezone).replaceAll('_', ' ')
 }
 
 /** "Tuesday 15 December", for a date written 2026-12-15. */

@@ -57,7 +57,7 @@ function YourAccount({ session }: { session: Session }) {
 
   return (
     <div className="flex w-full max-w-[440px] flex-col gap-5">
-    <section className="flex w-full flex-col flex-col gap-5 rounded-[12px] bg-panel p-7">
+    <section className="flex w-full flex-col flex-col gap-5 panel p-7">
       <h1 className="text-[26px] font-bold text-ink">{session.fullName ?? 'Your account'}</h1>
       <dl className="divide-y divide-line">
         <div className="flex h-12 items-center justify-between gap-4">
