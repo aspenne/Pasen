@@ -29,7 +29,7 @@ export function CustomsHeader({
               to="/$group/roulette"
               params={{ group }}
               search={{ scope }}
-              className="tap inline-flex h-10 items-center rounded-[8px] bg-panel px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
+              className="tap inline-flex h-10 items-center control px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-panel-raised"
             >
               Role roulette
             </Link>

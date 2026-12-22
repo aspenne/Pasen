@@ -40,7 +40,7 @@ export function WinnerControl({ game, group }: { game: CustomGame; group: string
   })
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[12px] bg-panel px-5 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 panel px-5 py-3">
       <span className="text-[15px] font-semibold text-ink">Who won?</span>
       <div role="radiogroup" aria-label="Winner" className="flex flex-wrap gap-1.5">
         {CHOICES.map((choice) => {

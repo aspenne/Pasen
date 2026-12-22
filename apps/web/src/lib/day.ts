@@ -15,6 +15,8 @@ export type DayStanding = {
   assists: number
   /** Champions in the order they were first played that day, most played first. */
   champions: { championId: number; championName: string; games: number }[]
+  /** Every game of the day in the order it was played. */
+  results: { matchId: string; championId: number; championName: string; win: boolean; remake: boolean }[]
   /** LP won or lost that day; null when the scope has none to count. */
   lp: number | null
 }
@@ -45,6 +47,7 @@ export function dayStandings(matches: FeedMatch[], lp?: Record<string, number> |
           deaths: 0,
           assists: 0,
           champions: [],
+          results: [],
           // A member who played but whose standing did not move is at zero, not unknown.
           lp: lp ? (lp[member.memberSlug] ?? 0) : null,
           championGames: new Map(),
@@ -56,6 +59,14 @@ export function dayStandings(matches: FeedMatch[], lp?: Record<string, number> |
       if (match.remake) standing.remakes++
       else if (member.win) standing.wins++
       else standing.losses++
+      // The feed runs newest first, so each older game goes in front.
+      standing.results.unshift({
+        matchId: match.matchId,
+        championId: member.championId,
+        championName: member.championName,
+        win: member.win,
+        remake: Boolean(match.remake),
+      })
       standing.kills += member.kills
       standing.deaths += member.deaths
       standing.assists += member.assists

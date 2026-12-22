@@ -19,6 +19,9 @@ const TIER_LABELS = [
   'Diamond', 'Master', 'GM', 'Chall',
 ]
 
+const dayMonth = (when: string | number) =>
+  new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
 const apexPoint = (point: LpPoint) => TIERS.indexOf(point.tier ?? '') >= MASTER
 
 /**
@@ -130,7 +133,18 @@ export function LpCurve({
           return `${when}<br/>${tier}${division} · ${point.leaguePoints} LP<br/>${point.wins}W ${point.losses}L`
         },
       },
-      xAxis: { type: 'time', ...axisStyle, splitLine: { show: false } },
+      xAxis: {
+        type: 'time',
+        ...axisStyle,
+        splitLine: { show: false },
+        splitNumber: 6,
+        axisLabel: {
+          ...axisStyle.axisLabel,
+          hideOverlap: true,
+          // Day and month on every label: the default writes "Dec", "6", "8".
+          formatter: (value: number) => dayMonth(value),
+        },
+      },
       yAxis: {
         type: 'value',
         ...axisStyle,
@@ -172,7 +186,7 @@ export function LpCurve({
 
   if (points.length === 0) {
     return (
-      <p className="rounded-[6px] border border-line bg-panel px-4 py-6 text-center text-[12px] text-ink-muted">
+      <p className="rounded-[6px] border border-line bg-panel px-4 py-6 text-center text-[14px] text-ink-muted">
         No standing captured yet in {queueLabel.toLowerCase()}. Rank is polled each hour.
       </p>
     )
@@ -180,19 +194,14 @@ export function LpCurve({
 
   const only = points.length === 1 ? points[0] : null
 
-  const day = (iso: string) =>
-    new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-
   return (
     <>
       <Chart option={option} height={200} ariaLabel={`Rank over time in ${queueLabel}`} />
       {/* Says what is actually on screen, rather than what the filter asked for. */}
-      <p className="mt-1 text-center text-[11px] text-ink-dim">
+      <p className="mt-1 text-center text-[13px] font-medium text-ink-muted">
         {only
-          ? `Unchanged since ${day(only.capturedAt)}, the only standing recorded so far.`
-          : `${day(points[0].capturedAt)} – ${day(points[points.length - 1].capturedAt)} · ${
-              points.length
-            } snapshots`}
+          ? `Unchanged since ${dayMonth(only.capturedAt)}, the only standing recorded so far.`
+          : `${dayMonth(points[0].capturedAt)} to ${dayMonth(points[points.length - 1].capturedAt)}`}
       </p>
     </>
   )

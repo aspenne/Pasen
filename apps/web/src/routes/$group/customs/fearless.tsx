@@ -59,7 +59,7 @@ function FearlessPage() {
      * a night ends the one that may well be running behind this error.
      */
     return (
-      <p className="border-l-2 border-loss bg-panel px-4 py-3 text-[13px] text-ink-muted">
+      <p className="panel px-4 py-3 text-[13px] text-ink-muted">
         Could not load the fearless night. Reload the page in a moment.
       </p>
     )

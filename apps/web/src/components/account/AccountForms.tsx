@@ -21,7 +21,7 @@ const SUBMIT =
 export function AccountForms({ initial = 'sign-in' }: { initial?: 'sign-in' | 'sign-up' }) {
   const [mode, setMode] = useState(initial)
   return (
-    <section className="flex w-full max-w-[440px] flex-col gap-5 rounded-[12px] bg-panel p-7">
+    <section className="flex w-full max-w-[440px] flex-col gap-5 panel p-7">
       <h1 className="text-[26px] font-bold text-ink">{mode === 'sign-in' ? 'Sign in' : 'Create an account'}</h1>
       {mode === 'sign-in' ? <SignInForm /> : <SignUpForm />}
       <p className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-ink-muted">

@@ -140,7 +140,17 @@ function Stats() {
         }
       />
 
-      {tab === 'leaderboards' && (boards ? <LeaderboardGrid boards={boards.boards} /> : loading)}
+      {tab === 'leaderboards' && (boards ? (
+        <LeaderboardGrid
+          boards={boards.boards}
+          totals={boards.totals}
+          minimumGames={boards.minimumGames}
+          member={member}
+          version={staticData?.version ?? undefined}
+        />
+      ) : (
+        loading
+      ))}
       {tab === 'titles' &&
         (boards ? (
           <TitlesTable

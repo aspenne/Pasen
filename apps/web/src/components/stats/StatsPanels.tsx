@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
-import type { ActivityDay, Board, DuoPair, GroupChampionPool, StaticData, Title } from '@/lib/api'
+import type { ActivityDay, Board, DuoPair, GroupChampionPool, MemberTotals, StaticData, Title } from '@/lib/api'
 import { calendarWeeks } from '@/lib/calendar'
 import { profileIcon } from '@/lib/ddragon'
+import { boardLeaders } from '@/lib/rails'
 import { useSort } from '@/hooks/useSort'
 
 export type MemberLookup = (slug: string) => { name: string; iconId: number | null }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">{children}</p>
+  return <p className="panel px-5 py-4 text-[15px] text-ink-muted">{children}</p>
 }
 
 function MemberIcon({ slug, member, version, size = 32 }: { slug: string; member: MemberLookup; version?: string; size?: number }) {
@@ -22,41 +23,66 @@ function MemberIcon({ slug, member, version, size = 32 }: { slug: string; member
   )
 }
 
-/** Every board, four to a row: the leader large, the next four beneath. */
-export function LeaderboardGrid({ boards }: { boards: Board[] }) {
+/** A board's unit, said once beside its name rather than on every line. */
+const UNIT_WORDS: Record<string, string> = { '/min': 'per minute', '/game': 'per game' }
+
+/** Every board, four to a row: five places each, the leader's figure heaviest. */
+export function LeaderboardGrid({
+  boards,
+  totals,
+  minimumGames,
+  member,
+  version,
+}: {
+  boards: Board[]
+  totals: MemberTotals[]
+  minimumGames: number
+  member: MemberLookup
+  version?: string
+}) {
   if (boards.every((board) => board.entries.length === 0)) return <Empty>Nobody has played in this window yet.</Empty>
   return (
-    <section className="overflow-hidden rounded-[12px] bg-panel px-6 py-2">
-      {/* Every cell draws its rule below; the last row's is pulled under the clip. */}
-      <div className="-mb-px grid grid-cols-1 gap-x-10 sm:grid-cols-2 min-[1100px]:grid-cols-3 min-[1300px]:grid-cols-4">
-      {boards.map((board) => {
-        const [leader, ...rest] = board.entries
-        return (
-          <div key={board.key} className="flex min-w-0 flex-col border-b border-line py-3.5">
-            <h2 className="flex h-[26px] items-center text-[14px] font-semibold text-ink-muted">{board.label}</h2>
-            {leader && (
-              <div className="flex h-10 items-center justify-between gap-3">
-                <span className="truncate text-[18px] font-bold text-ink">{leader.displayName}</span>
-                <span className="tnum shrink-0 text-[20px] font-bold text-ink">
-                  {leader.value}
-                  {board.unit}
-                </span>
-              </div>
-            )}
-            {rest.slice(0, 4).map((entry) => (
-              <div key={entry.memberSlug} className="flex h-[34px] items-center justify-between gap-3">
-                <span className="truncate text-[15px] font-medium text-ink">{entry.displayName}</span>
-                <span className="tnum shrink-0 text-[15px] font-semibold text-ink-muted">
-                  {entry.value}
-                  {board.unit}
-                </span>
-              </div>
-            ))}
-          </div>
-        )
-      })}
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-4 @[620px]:grid-cols-2 @[860px]:grid-cols-3 @[1120px]:grid-cols-4">
+        {boards.map((board) => {
+          const entries = boardLeaders(board, totals, minimumGames, 5)
+          const percent = board.unit === '%' ? '%' : ''
+          const unit = UNIT_WORDS[board.unit]
+          return (
+            <section key={board.key} aria-labelledby={`board-${board.key}`} className="panel min-w-0 px-4 pt-3 pb-1">
+              <h2 id={`board-${board.key}`} className="flex min-h-7 items-baseline justify-between gap-3">
+                <span className="text-[16px] font-bold text-ink">{board.label}</span>
+                {unit && !board.label.endsWith(unit) && (
+                  <span className="text-[13px] font-medium text-ink-muted">{unit}</span>
+                )}
+              </h2>
+              {entries.length === 0 ? (
+                <p className="py-3 text-[14px] font-medium text-ink-muted">Nobody has {minimumGames} games yet.</p>
+              ) : (
+                <ol className="divide-y divide-line">
+                  {entries.map((entry, index) => (
+                    <li key={entry.memberSlug} className="flex h-11 items-center gap-2.5">
+                      <span className="tnum w-4 shrink-0 text-[14px] font-medium text-ink-muted">{index + 1}</span>
+                      <MemberIcon slug={entry.memberSlug} member={member} version={version} size={26} />
+                      <span className={`min-w-0 flex-1 truncate text-[15px] text-ink ${index === 0 ? 'font-bold' : 'font-medium'}`}>
+                        {entry.displayName}
+                      </span>
+                      <span className={`tnum shrink-0 text-[15px] ${index === 0 ? 'font-bold text-ink' : 'font-medium text-ink-muted'}`}>
+                        {entry.value}
+                        {percent}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )
+        })}
       </div>
-    </section>
+      <p className="text-[14px] font-medium text-ink-muted">
+        Rates and averages count players with at least {minimumGames} games in the period.
+      </p>
+    </div>
   )
 }
 
@@ -74,7 +100,7 @@ export function TitlesTable({
 }) {
   if (titles.length === 0) return <Empty>Nobody has played {minimumGames} games in this window yet.</Empty>
   return (
-    <section className="overflow-x-auto rounded-[12px] bg-panel px-5 py-2.5">
+    <section className="overflow-x-auto panel px-5 py-2.5">
       <div className="min-w-[560px]">
         <div className="flex h-7 items-center gap-5 text-[13px] font-medium text-ink-muted">
           <span className="w-[200px] shrink-0">Title</span>
@@ -134,7 +160,7 @@ export function DuosTable({ pairs, member, version }: { pairs: DuoPair[]; member
 
   return (
     <div className="flex flex-col gap-2.5">
-      <section className="overflow-x-auto rounded-[12px] bg-panel px-5 pt-2.5 pb-2">
+      <section className="overflow-x-auto panel px-5 pt-2.5 pb-2">
         <div className="min-w-[640px]">
           <div className="flex h-7 items-center gap-5">
             <span className="flex-1 text-[13px] font-medium text-ink-muted">Pair</span>
@@ -216,7 +242,7 @@ export function GroupChampions({ pool, staticData }: { pool: GroupChampionPool; 
       {top.length === 0 ? (
         <Empty>No champion played in this queue yet.</Empty>
       ) : (
-        <section className="overflow-x-auto rounded-[12px] bg-panel px-5 py-2.5">
+        <section className="overflow-x-auto panel px-5 py-2.5">
           <div className="min-w-[680px]">
             <div className="flex h-7 items-center gap-5">
               <span className="w-[190px] shrink-0 text-[13px] font-medium text-ink-muted">10 most played</span>
@@ -261,7 +287,7 @@ export function GroupChampions({ pool, staticData }: { pool: GroupChampionPool; 
         </section>
       )}
 
-      <section className="flex flex-col gap-3.5 rounded-[12px] bg-panel px-5 py-[18px]">
+      <section className="flex flex-col gap-3.5 panel px-5 py-[18px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[19px] font-bold text-ink">
             {pool.untouched.length === 0 ? 'Every champion played' : `${pool.untouched.length} never picked`}
@@ -291,7 +317,7 @@ export function GroupChampions({ pool, staticData }: { pool: GroupChampionPool; 
   )
 }
 
-const LEVEL_COLOURS = ['#3d425c', '#4a5180', '#6570b4', '#8e9bff', '#d5daff']
+const LEVEL_COLOURS = ['#232838', '#3d4474', '#6570b4', '#8e9bff', '#d5daff']
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
 
 /** A year of games, a square a day, then the last seven days as bars. */
@@ -318,7 +344,7 @@ export function ActivityPanels({ days, today }: { days: ActivityDay[]; today: st
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <section className="flex flex-col gap-4 rounded-[12px] bg-panel px-5 py-[18px]">
+      <section className="flex flex-col gap-4 panel px-5 py-[18px]">
         <h2 className="flex h-7 items-center text-[19px] font-bold text-ink">
           {yearTotal.toLocaleString('en-GB')} games in a year
         </h2>
@@ -347,7 +373,7 @@ export function ActivityPanels({ days, today }: { days: ActivityDay[]; today: st
         </div>
       </section>
 
-      <section className="flex flex-col gap-[18px] rounded-[12px] bg-panel px-5 py-[18px]">
+      <section className="flex flex-col gap-[18px] panel px-5 py-[18px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[19px] font-bold text-ink">{weekTotal.toLocaleString('en-GB')} games in the last 7 days</h2>
           <span className="flex items-center gap-2 text-[14px] font-medium text-ink-muted">

@@ -67,7 +67,7 @@ export function MatchScoreboard({
             </span>
           </div>
 
-          <div className={`mt-2 hidden gap-x-3 pb-1.5 text-[10.5px] uppercase tracking-[0.12em] text-ink-dim @lg:grid ${columns}`}>
+          <div className={`mt-2 hidden gap-x-3 pb-1.5 text-[12px] text-ink-dim @lg:grid ${columns}`}>
             <span>Player</span>
             {!arena && <span className="hidden @4xl:block">Runes</span>}
             <span className="text-right">KDA</span>
@@ -128,7 +128,7 @@ export function MatchScoreboard({
                             target="_blank"
                             rel="noreferrer"
                             aria-label={`${name} on dpm.lol`}
-                            className="shrink-0 rounded-[3px] border border-line px-1 text-[9.5px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:border-accent hover:text-accent"
+                            className="shrink-0 rounded-[3px] border border-line px-1 text-[12px] text-ink-muted transition-colors hover:border-accent hover:text-accent"
                           >
                             dpm
                           </a>

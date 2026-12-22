@@ -290,7 +290,7 @@ function DraftPage() {
           )}
 
           {!toss && noSeats && (
-            <section className="flex w-full max-w-[658px] flex-wrap items-center justify-between gap-3 rounded-[12px] bg-panel px-6 py-[18px]">
+            <section className="flex w-full max-w-[658px] flex-wrap items-center justify-between gap-3 panel px-6 py-[18px]">
               <div className="flex flex-col gap-[3px]">
                 <h2 className="text-[17px] font-bold text-ink">Or flip a coin</h2>
                 <p className="text-[15px] font-medium text-ink-muted">Call it, the winner chooses the side.</p>
@@ -387,7 +387,7 @@ function SeatPanel({
   const mine = seat?.side === side
   const taken = Boolean(draft && !draft.finishedAt && draft.seats[side])
   return (
-    <section className="flex flex-col gap-[18px] rounded-[12px] bg-panel p-6">
+    <section className="flex flex-col gap-[18px] panel p-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-[22px] font-bold text-ink">{SIDE_NAME[side]} side</h2>
         <p className="text-[15px] font-medium text-ink-muted">
@@ -689,7 +689,7 @@ function Center({
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="flex h-10 w-[230px] max-w-full items-center gap-2.5 rounded-[8px] bg-panel px-3.5">
+          <label className="flex h-10 w-[230px] max-w-full items-center gap-2.5 control px-3.5">
             <SearchIcon className="size-[17px] shrink-0 text-ink-muted" aria-hidden />
             <input
               type="search"
@@ -740,7 +740,7 @@ function Center({
       </ul>
 
       {myTurn && (
-        <div className="flex items-center justify-between gap-3 rounded-[12px] bg-panel px-3.5 py-3">
+        <div className="flex items-center justify-between gap-3 panel px-3.5 py-3">
           <span className="min-w-0 truncate text-[17px] font-semibold text-ink">{choice}</span>
           <Button primary tall disabled={!selected || lock.isPending} onClick={() => lock.mutate()}>
             Lock in
@@ -837,7 +837,7 @@ function Button({
           ? 'bg-accent font-bold text-on-accent hover:opacity-90'
           : wide
             ? 'bg-panel-raised font-semibold text-ink hover:bg-line-strong'
-            : 'bg-panel font-semibold text-ink hover:bg-panel-raised'
+            : 'border border-line bg-panel font-semibold text-ink hover:bg-panel-raised'
       }`}
     >
       {children}

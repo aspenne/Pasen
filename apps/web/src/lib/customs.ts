@@ -18,9 +18,36 @@ export function customResult(game: CustomGame): { text: string; tone: string } {
   }
 }
 
-/** What a custom is called when nobody named it at upload. */
-export function customTitle(game: CustomGame): string {
-  return game.label ?? `Custom · ${game.mapName ?? game.gameMode}`
+/**
+ * The name someone gave a custom, or null. Most labels only repeat the date and
+ * the game's number ("Game custom 06/11/2026 Game 2"), which the list already
+ * says by grouping the games by night.
+ */
+export function customName(game: Pick<CustomGame, 'label'>): string | null {
+  const label = game.label?.trim()
+  if (!label || /^(?:(?:game|custom|[\d/.-]+)\s*)+$/i.test(label)) return null
+  return label
+}
+
+export type CustomNight = { date: string; games: CustomGame[]; blueWins: number; redWins: number }
+
+/** Games before this hour belong to the evening before. */
+const NIGHT_ENDS_AT = 6
+
+/** The list cut into evenings, keeping its order: a game at 00:30 closes the night it began in. */
+export function customNights(games: CustomGame[], timezone: string): CustomNight[] {
+  const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: timezone })
+  const nights: CustomNight[] = []
+  for (const game of games) {
+    const date = dayOf.format(new Date(Date.parse(game.playedAt) - NIGHT_ENDS_AT * 3_600_000))
+    let night = nights.at(-1)
+    if (night?.date !== date) nights.push((night = { date, games: [], blueWins: 0, redWins: 0 }))
+    night.games.push(game)
+    const winner = game.resultKnown ? game.teams.find((team) => team.won)?.side : undefined
+    if (winner === 'ORDER') night.blueWins++
+    if (winner === 'CHAOS') night.redWins++
+  }
+  return nights
 }
 
 /** The custom behind a mirrored match id ("CUSTOM_12"), or null for a Riot game. */

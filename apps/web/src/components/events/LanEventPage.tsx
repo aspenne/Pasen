@@ -44,7 +44,7 @@ export function LanEventPage({ group, event }: { group: string; event: LanEventK
   if (isPending) return <Skeleton className="h-[520px] rounded-[12px]" />
   if (isError || !board) {
     return (
-      <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+      <p className="panel px-5 py-4 text-[15px] text-ink-muted">
         Could not load the board. Reload the page in a moment.
       </p>
     )
@@ -89,7 +89,7 @@ export function LanEventPage({ group, event }: { group: string; event: LanEventK
     <div className="flex flex-col gap-[18px]">
       <TeamsRecap teams={board.teams} since={lanDay(board.event.startsAt)} />
 
-      <section className="overflow-x-auto rounded-[12px] bg-panel px-5 pt-3.5 pb-2">
+      <section className="overflow-x-auto panel px-5 pt-3.5 pb-2">
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
           <h2 className="text-[19px] font-bold text-ink">LP won by player</h2>
           <Select value={filter} onValueChange={(value) => setFilter(value as LesFilter)}>
@@ -209,7 +209,7 @@ function TeamsRecap({ teams, since }: { teams: LesBoard['teams']; since: string 
   const sorted = [...teams].sort((a, b) => b.lpGained - a.lpGained)
   const widest = Math.max(1, ...teams.map((team) => Math.abs(team.lpGained)))
   return (
-    <section className="overflow-x-auto rounded-[12px] bg-panel px-5 pt-4 pb-1.5">
+    <section className="overflow-x-auto panel px-5 pt-4 pb-1.5">
       <div className="flex h-7 items-center justify-between gap-3">
         <h2 className="text-[19px] font-bold text-ink">LP won by team</h2>
         <span className="text-[14px] font-medium text-ink-muted">Since {since}</span>

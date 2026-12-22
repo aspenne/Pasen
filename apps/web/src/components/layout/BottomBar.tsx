@@ -9,7 +9,7 @@ export function BottomBar({ group, scope, active }: { group: string; scope: Queu
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-30 flex justify-between bg-nav px-1.5 pt-2 pb-[max(18px,env(safe-area-inset-bottom))] min-[900px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex justify-between border-t border-line bg-nav px-1.5 pt-2 pb-[max(18px,env(safe-area-inset-bottom))] min-[900px]:hidden"
     >
       {SECTIONS.map((section) => {
         const Icon = SECTION_ICONS[section.key]
@@ -25,7 +25,7 @@ export function BottomBar({ group, scope, active }: { group: string; scope: Queu
           >
             <span
               className={`flex h-[29px] w-[52px] items-center justify-center rounded-[9px] ${
-                current ? 'bg-accent text-on-accent' : 'text-ink-muted'
+                current ? 'bg-panel-raised text-accent' : 'text-ink-muted'
               }`}
             >
               <Icon className="size-5" aria-hidden />

@@ -4,10 +4,11 @@ import type { QueueScope } from '@pasen/shared'
 
 import { ChampionIcon } from '@/components/ChampionIcon'
 import { ItemRow } from '@/components/ItemRow'
-import type { FeedMatch, FeedMember, LesBoard, StaticData } from '@/lib/api'
+import { DECAY_URGENT_DAYS } from '@/components/DecayNote'
+import type { DailyFeed, FeedMatch, FeedMember, GroupMember, LesBoard, StaticData } from '@/lib/api'
 import type { DayStanding } from '@/lib/day'
-import { championSplash } from '@/lib/ddragon'
-import { duration, kda, positionLabel } from '@/lib/format'
+import { championSplash, profileIcon } from '@/lib/ddragon'
+import { duration, kda, positionLabel, rankLabel, rankedQueueFor } from '@/lib/format'
 import { signed } from '@/lib/ladder'
 
 /** (K + A) / D, with a deathless game counted as one death. */
@@ -30,28 +31,57 @@ export function bestGame(matches: FeedMatch[]): { match: FeedMatch; member: Feed
   )
 }
 
+/** The day in figures, on one line. */
+export function DayFigures({ totals, lp }: { totals: DailyFeed['totals']; lp: number | null }) {
+  const figures: { label: string; value: string; tone?: string }[] = [
+    { label: 'Games', value: String(totals.games) },
+    { label: 'Won', value: String(totals.wins) },
+    { label: 'Lost', value: String(totals.losses) },
+    ...(totals.remakes ? [{ label: 'Remade', value: String(totals.remakes) }] : []),
+    { label: 'Win rate', value: totals.wins + totals.losses > 0 ? `${totals.winRate}%` : '–' },
+    { label: 'Champions', value: String(totals.championsPlayed) },
+    ...(lp !== null ? [{ label: 'Group LP', value: signed(lp), tone: lpTone(lp) }] : []),
+  ]
+  return (
+    // The gaps show the line colour through, which draws the rules between cells.
+    <dl className="panel flex flex-wrap gap-px overflow-hidden !bg-line">
+      {figures.map((figure) => (
+        <div key={figure.label} className="flex min-w-[96px] flex-1 flex-col gap-0.5 bg-panel px-5 py-3.5">
+          <dt className="text-[14px] font-medium text-ink-muted">{figure.label}</dt>
+          <dd className={`tnum text-[24px] leading-tight font-bold ${figure.tone ?? 'text-ink'}`}>{figure.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function lpTone(lp: number): string {
+  return lp > 0 ? 'text-win' : lp < 0 ? 'text-loss' : 'text-ink-muted'
+}
+
 /** The best game of the day, on its champion's art. */
 export function BestGame({
   match,
   member,
   staticData,
-  lp,
 }: {
   match: FeedMatch
   member: FeedMember
   staticData?: StaticData
-  /** The player's LP for the whole day, when the scope has LP. */
-  lp?: number | null
 }) {
   const slug = staticData?.champions?.[String(member.championId)]?.slug
   const splash = championSplash(slug)
   const role = positionLabel(member.teamPosition)
+  // The six slots without their holes, the trinket after them.
+  const items = [...member.items.slice(0, 6).filter(Boolean), ...member.items.slice(6, 7).filter(Boolean)]
+  const figures = [
+    { label: 'Score', value: `${member.kills} / ${member.deaths} / ${member.assists}` },
+    { label: 'KDA', value: kda(member.kills, member.deaths, member.assists) },
+    { label: 'CS', value: String(member.cs) },
+  ]
   return (
-    <section
-      aria-label="Best game of the day"
-      className="flex flex-col overflow-hidden rounded-[12px] bg-panel @[720px]:h-[216px] @[720px]:flex-row"
-    >
-      <div className="relative h-[160px] shrink-0 overflow-hidden bg-panel-raised @[720px]:h-full @[720px]:w-[384px]">
+    <section aria-label="Best game of the day" className="panel flex flex-col overflow-hidden @[620px]:min-h-[196px] @[620px]:flex-row">
+      <div className="relative h-[150px] shrink-0 overflow-hidden bg-panel-raised @[620px]:h-auto @[620px]:w-[38%]">
         {splash && (
           <img
             src={splash}
@@ -61,34 +91,36 @@ export function BestGame({
           />
         )}
       </div>
-      <div className="flex flex-1 flex-col justify-between gap-4 p-6">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-5">
         <div className="flex flex-col gap-1">
           <span className="text-[14px] font-medium text-ink-muted">Best game of the day</span>
-          <span className="text-[24px] leading-tight font-bold text-ink">{member.displayName}</span>
+          <span className="truncate text-[22px] leading-tight font-bold text-ink">{member.displayName}</span>
           <span className="text-[15px] font-medium text-ink-muted">
             {member.championName}
             {role && `, ${role}`}, {member.win ? 'won' : 'lost'} in {duration(match.gameDuration)}
           </span>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="tnum text-[24px] leading-tight font-bold text-ink">
-              {member.kills} / {member.deaths} / {member.assists}
-            </span>
-            <span className="text-[15px] font-medium text-ink-muted">
-              {kda(member.kills, member.deaths, member.assists)} KDA
-              {lp !== null && lp !== undefined && `, ${signed(lp)} LP today`}
-            </span>
-          </div>
-          <ItemRow items={member.items} staticData={staticData} slotClassName="size-[30px] !rounded-[6px]" />
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <dl className="flex gap-6">
+            {figures.map((figure) => (
+              <div key={figure.label} className="flex flex-col-reverse">
+                <dt className="text-[14px] font-medium text-ink-muted">{figure.label}</dt>
+                <dd className="tnum text-[20px] leading-tight font-bold whitespace-nowrap text-ink">{figure.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <ItemRow items={items} staticData={staticData} slotClassName="size-[30px] !rounded-[6px]" />
         </div>
       </div>
     </section>
   )
 }
 
-/** Who played on the day, by the LP they made (or by results, for a scope without LP). */
-export function DayStandingsPanel({
+/**
+ * Who played on the day: every game in order as its champion, underlined by
+ * the result, then the record and the LP. A losing run reads at a glance.
+ */
+export function WhoPlayed({
   standings,
   group,
   scope,
@@ -102,63 +134,146 @@ export function DayStandingsPanel({
   const byLp = standings.some((standing) => standing.lp !== null)
   const ordered = byLp ? [...standings].sort((a, b) => (b.lp ?? 0) - (a.lp ?? 0)) : standings
   return (
-    <section aria-labelledby="day-standings" className="flex flex-col gap-1">
-      <h2 id="day-standings" className="flex h-7 items-center justify-between">
-        <span className="text-[19px] font-bold text-ink">Standings</span>
-        <span className="text-[14px] font-medium text-ink-muted">{byLp ? 'LP today' : 'Today'}</span>
+    <section aria-labelledby="who-played" className="panel px-5 pt-4 pb-1.5">
+      <h2 id="who-played" className="flex min-h-7 items-center text-[18px] font-bold text-ink">
+        Who played
       </h2>
-      {ordered.length === 0 ? (
-        <p className="py-2 text-[15px] font-medium text-ink-muted">Nobody has played yet.</p>
-      ) : (
-        <ol>
-          {ordered.map((standing) => {
-            const champion = standing.champions[0]
-            const ratioLine = standing.deaths === 0 && standing.kills + standing.assists > 0
-              ? 'Perfect'
-              : `${kda(standing.kills, standing.deaths, standing.assists)} KDA`
-            return (
-              <li key={standing.memberSlug}>
-                <Link
-                  to="/$group/players/$member"
-                  params={{ group, member: standing.memberSlug }}
-                  search={{ scope }}
-                  className="group flex h-[52px] items-center gap-3"
-                >
-                  {champion && (
+      <div aria-hidden className="hidden h-8 items-center gap-4 text-[13px] font-medium text-ink-muted @[620px]:flex">
+        <span className="w-[160px]">Player</span>
+        <span className="flex-1">Games in order</span>
+        <span className="w-[72px] text-right">Won–lost</span>
+        <span className="w-[56px] text-right">KDA</span>
+        {byLp && <span className="w-[56px] text-right">LP</span>}
+      </div>
+      <ol className="divide-y divide-line">
+        {ordered.map((standing) => (
+          <li key={standing.memberSlug}>
+            <Link
+              to="/$group/players/$member"
+              params={{ group, member: standing.memberSlug }}
+              search={{ scope }}
+              className="group flex min-h-[56px] flex-wrap items-center gap-x-4 gap-y-2 py-2.5"
+            >
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink group-hover:text-link @[620px]:w-[160px] @[620px]:flex-none">
+                {standing.displayName}
+              </span>
+              <span className="order-last flex basis-full flex-wrap gap-1.5 @[620px]:order-none @[620px]:min-w-0 @[620px]:flex-1 @[620px]:basis-0">
+                {standing.results.map((result) => (
+                  <span
+                    key={result.matchId}
+                    className={`rounded-[6px] border-b-[3px] ${
+                      result.remake ? 'border-line-strong' : result.win ? 'border-win' : 'border-loss'
+                    }`}
+                  >
                     <ChampionIcon
-                      championId={champion.championId}
-                      championName={champion.championName}
+                      championId={result.championId}
+                      championName={result.championName}
                       staticData={staticData}
-                      size={36}
-                      className="!rounded-[9px]"
+                      size={30}
+                      className="!rounded-t-[6px] !rounded-b-none"
                     />
-                  )}
-                  <span className="flex min-w-0 flex-1 flex-col gap-px">
-                    <span className="truncate text-[15px] font-semibold text-ink group-hover:text-link">
-                      {standing.displayName}
-                    </span>
-                    <span className="truncate text-[13px] font-medium text-ink-muted">
-                      {standing.wins} won, {standing.losses} lost, {ratioLine}
-                    </span>
+                    <span className="sr-only">{result.remake ? 'remade' : result.win ? 'won' : 'lost'}</span>
                   </span>
-                  {standing.lp !== null ? (
-                    <span
-                      className={`tnum shrink-0 text-[17px] font-bold ${
-                        standing.lp > 0 ? 'text-win' : standing.lp < 0 ? 'text-loss' : 'text-ink-muted'
-                      }`}
-                    >
-                      {signed(standing.lp)}
-                    </span>
-                  ) : (
-                    <span className="tnum shrink-0 text-[17px] font-bold text-ink">
-                      {standing.wins}–{standing.losses}
-                    </span>
-                  )}
-                </Link>
-              </li>
-            )
-          })}
-        </ol>
+                ))}
+              </span>
+              <span className="tnum shrink-0 text-right text-[15px] font-medium text-ink @[620px]:w-[72px]">
+                {standing.wins}–{standing.losses}
+              </span>
+              <span className="tnum hidden w-[56px] shrink-0 text-right text-[15px] font-medium text-ink-muted @[620px]:block">
+                {kda(standing.kills, standing.deaths, standing.assists)}
+              </span>
+              {standing.lp !== null && (
+                <span className={`tnum w-[56px] shrink-0 text-right text-[16px] font-bold ${lpTone(standing.lp)}`}>
+                  {signed(standing.lp)}
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** How close to losing LP an account must be to make the list. */
+const DECAY_SOON_DAYS = 7
+
+/** Lines shown; the ladder on the Players page has everyone. */
+const DECAY_SHOWN = 6
+
+/**
+ * The accounts that lose LP soon unless they play, the nearest first. Those
+ * already losing it come after: often parked accounts, which would otherwise
+ * hide the player who can still save theirs tonight.
+ */
+export function decaySoon(members: GroupMember[], scope: QueueScope) {
+  return members
+    .flatMap((member) => {
+      const rank = member.ranks.find((entry) => entry.queueType === rankedQueueFor(scope))
+      if (!rank?.decay) return []
+      const days = rank.decay.inactive ? 0 : rank.decay.daysLeft
+      return days <= DECAY_SOON_DAYS ? [{ member, rank, decay: rank.decay, days }] : []
+    })
+    .sort((a, b) => Number(a.days === 0) - Number(b.days === 0) || a.days - b.days)
+}
+
+/** Who has to play this week to keep their LP. Nothing at all when nobody does. */
+export function DecaySoonPanel({
+  members,
+  group,
+  scope,
+  version,
+}: {
+  members: GroupMember[]
+  group: string
+  scope: QueueScope
+  version?: string | null
+}) {
+  const soon = decaySoon(members, scope)
+  if (soon.length === 0) return null
+  return (
+    <section aria-labelledby="decay-soon" className="panel px-5 pt-4 pb-1.5">
+      <h2 id="decay-soon" className="flex min-h-7 items-center text-[18px] font-bold text-ink">
+        Decay
+      </h2>
+      <ul className="mt-1 divide-y divide-line">
+        {soon.slice(0, DECAY_SHOWN).map(({ member, rank, decay, days }) => {
+          const icon = profileIcon(version ?? null, member.accounts[0]?.profileIconId ?? null)
+          return (
+            <li key={member.slug}>
+              <Link
+                to="/$group/players/$member"
+                params={{ group, member: member.slug }}
+                search={{ scope }}
+                className="group flex min-h-[56px] items-center gap-3 py-2"
+              >
+                {icon ? (
+                  <img src={icon} alt="" aria-hidden width={32} height={32} loading="lazy" className="size-8 shrink-0 rounded-[8px]" />
+                ) : (
+                  <span aria-hidden className="size-8 shrink-0 rounded-[8px] bg-line-strong" />
+                )}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[15px] font-semibold text-ink group-hover:text-link">{member.displayName}</span>
+                  <span className="truncate text-[13px] font-medium text-ink-muted">{rankLabel(rank)}</span>
+                </span>
+                <span className={`tnum shrink-0 text-[15px] font-bold ${days <= DECAY_URGENT_DAYS ? 'text-loss' : 'text-ink'}`}>
+                  {days === 0 ? `−${decay.lpPerDay} LP a day` : `${days} ${days === 1 ? 'day' : 'days'}`}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+      {soon.length > DECAY_SHOWN && (
+        <Link
+          to="/$group/players"
+          params={{ group }}
+          search={{ scope }}
+          className="flex h-11 items-center gap-2 border-t border-line text-[15px] font-semibold text-link hover:text-ink"
+        >
+          {soon.length - DECAY_SHOWN} more on the ladder
+          <ChevronRightIcon className="size-[17px]" aria-hidden />
+        </Link>
       )}
     </section>
   )
@@ -170,9 +285,9 @@ export function LanRoadPanel({ board, group, scope }: { board: LesBoard; group: 
   const widest = Math.max(1, ...board.teams.map((team) => Math.abs(team.lpGained)))
   const to = board.event.key === 'insalan' ? '/$group/lan' : '/$group/lan/les'
   return (
-    <section aria-labelledby={`road-${board.event.key}`} className="flex flex-col gap-4">
+    <section aria-labelledby={`road-${board.event.key}`} className="panel flex flex-col gap-4 px-5 pt-4 pb-2">
       <h2 id={`road-${board.event.key}`} className="flex h-7 items-center justify-between gap-3">
-        <span className="text-[19px] font-bold text-ink">Road to {board.event.name}</span>
+        <span className="text-[18px] font-bold text-ink">Road to {board.event.name}</span>
         <span className="shrink-0 text-[14px] font-medium text-ink-muted">
           {days} {days === 1 ? 'day' : 'days'}
         </span>
@@ -191,11 +306,11 @@ export function LanRoadPanel({ board, group, scope }: { board: LesBoard; group: 
                 {signed(team.lpGained)}
               </span>
             </div>
-            <div aria-hidden className="relative h-3.5">
-              <span className="absolute top-0 left-1/2 h-3.5 w-0.5 -translate-x-1/2 bg-ink-muted" />
+            <div aria-hidden className="relative h-1.5 rounded-[3px] bg-panel-raised">
+              <span className="absolute -top-[3px] left-1/2 h-3 w-0.5 -translate-x-1/2 bg-ink-muted" />
               {team.lpGained !== 0 && (
                 <span
-                  className={`absolute top-[3px] h-2 rounded-[3px] ${team.lpGained > 0 ? 'bg-win' : 'bg-loss'}`}
+                  className={`absolute top-0 h-1.5 rounded-[3px] ${team.lpGained > 0 ? 'bg-win' : 'bg-loss'}`}
                   style={
                     team.lpGained > 0
                       ? { left: 'calc(50% + 1px)', width: `${share}%` }

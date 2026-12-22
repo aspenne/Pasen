@@ -41,7 +41,7 @@ export function DecayNote({ decay, urgentOnly = false }: DecayNoteProps) {
   return (
     <span
       title={title}
-      className={`tnum text-[11px] ${urgent ? 'text-loss' : 'text-ink-dim'}`}
+      className={`tnum text-[13px] ${urgent ? 'text-loss' : 'text-ink-dim'}`}
     >
       {label}
     </span>

@@ -76,9 +76,9 @@ export function FearlessGrid({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Is it free? Type a champion"
           aria-label="Search a champion"
-          className="tap min-w-0 basis-full border border-line bg-panel px-3 py-2 text-[14px] sm:basis-0 sm:flex-1 text-ink placeholder:text-ink-dim focus-visible:border-accent"
+          className="tap min-w-0 basis-full control h-10 px-3.5 text-[15px] sm:basis-0 sm:flex-1 text-ink placeholder:text-ink-dim focus-visible:border-accent"
         />
-        <label className="tap inline-flex items-center gap-2 text-[12px] text-ink-muted">
+        <label className="tap inline-flex items-center gap-2 text-[13px] text-ink-muted">
           <input
             type="checkbox"
             checked={hideBurned}
@@ -86,7 +86,7 @@ export function FearlessGrid({
           />
           Hide burned
         </label>
-        <span className="tnum text-[12px] text-ink-dim">
+        <span className="tnum text-[13px] text-ink-dim">
           {burnedCount} burned · {champions.length - burnedCount} free
         </span>
         {admin && (
@@ -97,7 +97,7 @@ export function FearlessGrid({
               setSelectedId(null)
             }}
             aria-pressed={editing}
-            className={`cut-tab tap display px-3 py-1 text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors ${
+            className={`tap h-9 rounded-[8px] border border-line px-3.5 text-[14px] font-semibold transition-colors ${
               editing ? 'bg-accent text-on-accent' : 'bg-panel-raised text-ink-muted hover:text-ink'
             }`}
           >
@@ -107,7 +107,7 @@ export function FearlessGrid({
       </div>
 
       {editing && (
-        <p className="border-l-2 border-accent bg-panel px-4 py-2 text-[12px] text-ink-muted">
+        <p className="panel px-4 py-2 text-[13px] text-ink-muted">
           Click a champion to burn it or free it. Each click is saved straight away.
         </p>
       )}
@@ -116,7 +116,7 @@ export function FearlessGrid({
 
       {single && (
         <p
-          className={`border-l-2 bg-panel px-4 py-2.5 text-[14px] ${
+          className={`rounded-[12px] border bg-panel px-4 py-2.5 text-[15px] ${
             burnOf.has(single.id) ? 'border-loss text-ink' : 'border-win text-ink'
           }`}
           aria-live="polite"
@@ -166,7 +166,7 @@ export function FearlessGrid({
                   )}
                 </span>
                 <span
-                  className={`w-full truncate text-center text-[10px] ${
+                  className={`w-full truncate text-center text-[13px] ${
                     burn ? 'text-ink-dim line-through' : 'text-ink-muted'
                   }`}
                 >
@@ -272,7 +272,7 @@ function AdminButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="cut-tab tap display bg-panel px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
+      className="tap h-9 rounded-[8px] border border-line bg-panel px-4 text-[14px] font-semibold text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
     >
       {children}
     </button>

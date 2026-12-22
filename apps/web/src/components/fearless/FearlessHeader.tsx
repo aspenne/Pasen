@@ -76,12 +76,12 @@ export function FearlessHeader({
   return (
     <header className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="display text-[26px] font-bold uppercase leading-none tracking-[0.04em] text-ink">
+        <h2 className="text-[22px] leading-tight font-bold text-ink">
           {board?.night.label ?? 'Fearless'}
         </h2>
         {board && (
           <span
-            className={`display px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] ${
+            className={`display px-2 py-0.5 text-[13px] font-semibold ${
               board.night.active ? 'bg-accent text-on-accent' : 'border border-line-strong text-ink-dim'
             }`}
           >
@@ -109,20 +109,20 @@ export function FearlessHeader({
       )}
 
       {board?.night.active && (
-        <p className="border-l-2 border-accent bg-panel px-4 py-2.5 text-[12px] text-ink-muted">
+        <p className="panel px-4 py-2.5 text-[13px] text-ink-muted">
           Send each game from Pasen Capture as soon as it ends: the list updates when it arrives.
         </p>
       )}
 
       {admin && (
-        <div className="flex flex-wrap items-center gap-2 bg-panel px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 panel px-4 py-3">
           {board?.night.active ? (
             <>
               <button
                 type="button"
                 disabled={end.isPending}
                 onClick={() => end.mutate()}
-                className="cut-tab tap display bg-panel-raised px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted hover:text-ink disabled:opacity-60"
+                className="tap h-9 rounded-[8px] border border-line bg-panel-raised px-4 text-[14px] font-semibold text-ink-muted hover:text-ink disabled:opacity-60"
               >
                 End the night
               </button>
@@ -134,7 +134,7 @@ export function FearlessHeader({
               {board && (
                 <div className="flex basis-full flex-wrap items-center gap-2 border-b border-line pb-2">
                   <ContinueButton board={board} pending={link.isPending} onToggle={(next) => link.mutate(next)} />
-                  <span className="text-[11px] text-ink-dim">
+                  <span className="text-[13px] text-ink-dim">
                     {board.continues ? 'This night carries on from the one before it.' : 'Link this night to the one before it.'}
                   </span>
                 </div>
@@ -175,13 +175,13 @@ export function FearlessHeader({
                 type="button"
                 disabled={start.isPending}
                 onClick={() => start.mutate()}
-                className="cut-tab tap display bg-accent px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-on-accent disabled:opacity-60"
+                className="tap h-9 rounded-[8px] border border-line bg-accent px-4 text-[14px] font-semibold text-on-accent disabled:opacity-60"
               >
                 Start a fearless night
               </button>
             </>
           )}
-          <span className="text-[11px] text-ink-dim">Only admins see this.</span>
+          <span className="text-[13px] text-ink-dim">Only admins see this.</span>
         </div>
       )}
     </header>
@@ -203,7 +203,7 @@ function ContinueButton({
       type="button"
       disabled={pending}
       onClick={() => onToggle(!board.continues)}
-      className="cut-tab tap display bg-panel-raised px-4 py-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-muted hover:text-ink disabled:opacity-60"
+      className="tap h-9 rounded-[8px] border border-line bg-panel-raised px-4 text-[14px] font-semibold text-ink-muted hover:text-ink disabled:opacity-60"
     >
       {board.continues ? 'Stop continuing' : 'Continue the previous night'}
     </button>

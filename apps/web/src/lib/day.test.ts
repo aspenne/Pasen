@@ -28,6 +28,11 @@ describe('dayStandings', () => {
     expect(noah.champions.map((c) => [c.championId, c.games])).toEqual([[1, 2], [2, 1]])
   })
 
+  it('lists the games oldest first, from a feed that runs newest first', () => {
+    const [noah] = dayStandings([match(member('noah', false, 2)), match(member('noah', true, 1))])
+    expect(noah.results.map((r) => [r.championId, r.win])).toEqual([[1, true], [2, false]])
+  })
+
   it('splits a game where the group met itself', () => {
     const standings = dayStandings([match(member('a', true), member('b', false))])
     expect(standings.map((s) => [s.memberSlug, s.wins, s.losses])).toEqual([['a', 1, 0], ['b', 0, 1]])

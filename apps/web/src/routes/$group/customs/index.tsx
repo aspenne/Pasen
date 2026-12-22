@@ -6,12 +6,35 @@ import { CustomGameRow } from '@/components/customs/CustomGameRow'
 import { CustomPlayers, CustomRecords, type IconOf } from '@/components/customs/CustomsPanels'
 import { CustomsHeader } from '@/components/customs/CustomsHeader'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api } from '@/lib/api'
+import { api, type CustomGame } from '@/lib/api'
+import { customNights } from '@/lib/customs'
 import { useStaticData } from '@/lib/ddragon'
 import { ChevronDownIcon } from 'lucide-react'
 
 type Tab = 'players' | 'records'
-const GAME_PREVIEW = 20
+/** About this many games at first, always ending on a whole night. */
+const GAME_PREVIEW = 12
+
+function wholeNights(games: CustomGame[], timezone: string): CustomGame[] {
+  const shown: CustomGame[] = []
+  for (const night of customNights(games, timezone)) {
+    if (shown.length >= GAME_PREVIEW) break
+    shown.push(...night.games)
+  }
+  return shown
+}
+
+/** "Friday 11 December", with the year once it is not this one. */
+function nightTitle(date: string): string {
+  const day = new Date(`${date}T12:00:00Z`)
+  return day.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: day.getUTCFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+    timeZone: 'UTC',
+  })
+}
 
 /** Games, then each tab in the URL, so a table can be linked to. */
 export const Route = createFileRoute('/$group/customs/')({
@@ -50,7 +73,7 @@ function CustomsPage() {
   const icons = new Map(overview?.members.map((member) => [member.slug, member.accounts[0]?.profileIconId ?? null]))
   const iconOf: IconOf = (slug) => (slug ? (icons.get(slug) ?? null) : null)
   const games = data?.games ?? []
-  const shown = all ? games : games.slice(0, GAME_PREVIEW)
+  const shown = all ? games : wholeNights(games, timezone)
   const players = new Set(
     games.flatMap((game) => game.teams.flatMap((team) => team.players.filter((p) => !p.isBot).map((p) => p.riotId))),
   ).size
@@ -89,34 +112,45 @@ function CustomsPage() {
         (isPending ? (
           loading
         ) : games.length === 0 ? (
-          <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">
+          <p className="panel px-5 py-4 text-[15px] text-ink-muted">
             No custom captured yet. Run the agent during a custom, then upload the file from the admin.
           </p>
         ) : (
-          <section className="rounded-[12px] bg-panel px-5 pt-1.5 pb-2">
-            <ul className="divide-y divide-line">
-              {shown.map((game) => (
-                <CustomGameRow
-                  key={game.id}
-                  game={game}
-                  group={group}
-                  scope={scope}
-                  timezone={timezone}
-                  staticData={staticData}
-                />
-              ))}
-            </ul>
+          <>
+            {customNights(shown, timezone).map((night) => (
+              <section key={night.date} aria-labelledby={`night-${night.date}`} className="panel px-5 pt-4 pb-1">
+                <h2 id={`night-${night.date}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span className="text-[18px] font-bold text-ink">{nightTitle(night.date)}</span>
+                  <span className="text-[14px] font-medium text-ink-muted">
+                    {night.games.length} {night.games.length === 1 ? 'game' : 'games'}, blue won {night.blueWins}, red won{' '}
+                    {night.redWins}
+                  </span>
+                </h2>
+                <ul className="mt-1 divide-y divide-line">
+                  {night.games.map((game) => (
+                    <CustomGameRow
+                      key={game.id}
+                      game={game}
+                      group={group}
+                      scope={scope}
+                      timezone={timezone}
+                      staticData={staticData}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
             {games.length > shown.length && (
               <button
                 type="button"
                 onClick={() => setAll(true)}
-                className="flex h-10 items-center gap-2 border-t border-line text-[15px] font-semibold text-link hover:text-ink"
+                className="tap control flex h-10 items-center gap-2 self-start px-4 text-[15px] font-semibold text-ink hover:bg-panel-raised"
               >
                 Show all {games.length} games
                 <ChevronDownIcon className="size-[17px]" aria-hidden />
               </button>
             )}
-          </section>
+          </>
         ))}
     </div>
   )

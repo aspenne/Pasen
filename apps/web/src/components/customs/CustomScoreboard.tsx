@@ -58,7 +58,7 @@ export function CustomScoreboard({
      * that should give.
      */
     <section
-      className="@container min-w-0 rounded-[12px] bg-panel px-5 pt-4 pb-2"
+      className="@container min-w-0 panel px-5 pt-4 pb-2"
     >
       <header className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1.5">
         <h2 className="text-[19px] font-bold text-ink">
@@ -120,12 +120,12 @@ export function CustomScoreboard({
                     </span>
                   )}
                   {player.isBot && (
-                    <span className="shrink-0 rounded-[3px] border border-line-strong px-1 text-[10px] uppercase tracking-[0.1em] text-ink-dim">
+                    <span className="shrink-0 rounded-[3px] border border-line-strong px-1 text-[12px] text-ink-dim">
                       Bot
                     </span>
                   )}
                   {multikill && (
-                    <span className="cut-plate display shrink-0 bg-accent px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-on-accent">
+                    <span className="shrink-0 rounded-[5px] bg-accent-soft px-1.5 text-[12px] font-bold text-link">
                       {multikill}
                     </span>
                   )}
@@ -143,11 +143,11 @@ export function CustomScoreboard({
                 <ItemRow items={player.items} staticData={staticData} />
               </div>
 
-              <div className="ml-auto w-[96px] shrink-0 text-right">
+              <div className="ml-auto min-w-[96px] shrink-0 text-right @xl:w-[190px]">
                 <div className="tnum text-[15px] font-bold text-ink">
                   {player.kills} / {player.deaths} / {player.assists}
                 </div>
-                <div className="tnum text-[13px] font-medium text-ink-muted">
+                <div className="tnum text-[13px] font-medium whitespace-nowrap text-ink-muted">
                   {kda(player.kills, player.deaths, player.assists)} · {csLine(player.cs, duration)}
                 </div>
               </div>

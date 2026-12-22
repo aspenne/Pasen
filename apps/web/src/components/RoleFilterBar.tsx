@@ -4,7 +4,7 @@ import { roleIcon } from '@/lib/roulette'
 /** All / Top / Jungle / Mid / Bot / Support, above any champion grid. */
 export function RoleFilterBar({ value, onChange }: { value: RoleFilter; onChange: (next: RoleFilter) => void }) {
   return (
-    <div role="radiogroup" aria-label="Role" className="flex h-10 items-center gap-0.5 rounded-[8px] bg-panel p-1">
+    <div role="radiogroup" aria-label="Role" className="flex h-10 items-center gap-0.5 control p-1">
       {ROLE_FILTERS.map((filter) => {
         const active = value === filter.key
         return (

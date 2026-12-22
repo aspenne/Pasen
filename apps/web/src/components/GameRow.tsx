@@ -12,17 +12,13 @@ import { customGameIdOf } from '@/lib/customs'
 import { useStaticData } from '@/lib/ddragon'
 import { clockTime, duration, positionLabel } from '@/lib/format'
 
-/** The result as a small plate: green for a win, red for a loss, grey for a remake. */
-export function ResultPlate({ win, remake }: { win: boolean; remake?: boolean }) {
-  const [label, tone] = remake
-    ? ['Remake', 'bg-panel-raised text-ink-muted']
-    : win
-      ? ['Won', 'bg-win-soft text-win']
-      : ['Lost', 'bg-loss-soft text-loss']
+/** The result, a word in its colour: green won, red lost, grey for a remake. */
+export function ResultLabel({ win, remake }: { win: boolean; remake?: boolean }) {
+  const [label, tone] = remake ? ['Remake', 'text-ink-muted'] : win ? ['Won', 'text-win'] : ['Lost', 'text-loss']
   return (
     <span
       title={remake ? 'Ended early after a leaver: neither a win nor a loss' : undefined}
-      className={`inline-flex h-[26px] min-w-[54px] items-center justify-center rounded-[7px] px-2 text-[14px] font-bold ${tone}`}
+      className={`text-[15px] font-bold ${tone}`}
     >
       {label}
     </span>
@@ -156,7 +152,10 @@ export function DayGameRow({
 }) {
   const role = positionLabel(member.teamPosition)
   return (
-    <ExpandableGameRow matchId={match.matchId} group={group} scope={scope} className="h-[70px] gap-[18px]">
+    <ExpandableGameRow matchId={match.matchId} group={group} scope={scope} className="h-[60px] gap-3 @[620px]:gap-4">
+      <span className="tnum w-[42px] shrink-0 text-[14px] @[620px]:text-[15px] font-medium text-ink-muted">
+        {clockTime(match.gameCreation, timezone)}
+      </span>
       <WhoCell
         championId={member.championId}
         championName={member.championName}
@@ -165,18 +164,22 @@ export function DayGameRow({
           .filter(Boolean)
           .join(', ')}
         staticData={staticData}
+        size={38}
       />
-      <span className="w-[54px] shrink-0">
-        <ResultPlate win={member.win} remake={match.remake} />
+      {/* The result sits over the score on a phone, where the name needs the width. */}
+      <span className="flex shrink-0 flex-col items-end @[620px]:contents">
+        <span className="shrink-0 @[620px]:w-[54px]">
+          <ResultLabel win={member.win} remake={match.remake} />
+        </span>
+        <span className="tnum shrink-0 text-right text-[14px] font-bold whitespace-nowrap text-ink @[620px]:w-[88px] @[620px]:text-[15px]">
+          {member.kills} / {member.deaths} / {member.assists}
+        </span>
       </span>
-      <span className="tnum w-[92px] shrink-0 text-right text-[16px] font-bold text-ink">
-        {member.kills} / {member.deaths} / {member.assists}
+      <span className="tnum hidden w-[64px] shrink-0 text-right text-[15px] font-medium text-ink-muted @[620px]:block">
+        {member.cs} CS
       </span>
-      <span className="tnum hidden w-[50px] shrink-0 text-right text-[15px] font-medium text-ink-muted sm:block">
+      <span className="tnum hidden w-[50px] shrink-0 text-right text-[15px] font-medium text-ink-muted @[620px]:block">
         {duration(match.gameDuration)}
-      </span>
-      <span className="tnum hidden w-[48px] shrink-0 text-right text-[15px] font-medium text-ink-muted sm:block">
-        {clockTime(match.gameCreation, timezone)}
       </span>
     </ExpandableGameRow>
   )

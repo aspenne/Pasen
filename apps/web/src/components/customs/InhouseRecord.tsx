@@ -10,15 +10,15 @@ type InhouseRecordData = ReturnType<typeof inhouseRecordOf>
 export function InhouseRecord({ record }: { record: InhouseRecordData }) {
   if (!record) {
     return (
-      <p className="bg-panel px-4 py-3 text-[13px] text-ink-muted">
+      <p className="panel px-4 py-3 text-[13px] text-ink-muted">
         No settled custom yet: a game counts here once someone knows who won it.
       </p>
     )
   }
 
   return (
-    <section className="flex flex-wrap items-center gap-x-8 gap-y-3 border-l-2 border-accent bg-panel px-5 py-4">
-      <h2 className="text-[11px] uppercase tracking-[0.15em] text-ink-dim">Inhouse record</h2>
+    <section className="flex flex-wrap items-center gap-x-8 gap-y-3 panel px-5 py-4">
+      <h2 className="text-[18px] font-bold text-ink">Inhouse record</h2>
       <Figure label="Record" value={`${record.wins}W ${record.losses}L`} />
       <Figure
         label="Win rate"
@@ -33,7 +33,7 @@ export function InhouseRecord({ record }: { record: InhouseRecordData }) {
 function Figure({ label, value, tone = 'text-ink' }: { label: string; value: string; tone?: string }) {
   return (
     <div>
-      <div className="text-[11px] text-ink-dim">{label}</div>
+      <div className="text-[13px] text-ink-dim">{label}</div>
       <div className={`display tnum text-[20px] font-semibold leading-tight ${tone}`}>{value}</div>
     </div>
   )

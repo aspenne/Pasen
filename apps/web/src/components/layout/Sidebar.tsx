@@ -41,7 +41,7 @@ export const SECTION_ICONS: Record<Section['key'], LucideIcon> = {
 const MENU_ITEM =
   'flex h-10 cursor-pointer items-center gap-3 rounded-[7px] px-3 text-[15px] font-medium text-ink outline-none data-[highlighted]:bg-line-strong'
 const MENU =
-  'z-50 min-w-[216px] rounded-[10px] bg-panel-raised p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)]'
+  'z-50 min-w-[216px] rounded-[10px] border border-line-strong bg-panel-raised p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)]'
 
 /**
  * The left bar, on every page of a group: the group, its five places, who is
@@ -67,7 +67,7 @@ export function Sidebar({
   session?: Session
 }) {
   return (
-    <aside className="sticky top-0 hidden h-screen w-[216px] shrink-0 flex-col justify-between overflow-y-auto bg-nav px-3 pt-7 pb-4 min-[900px]:flex">
+    <aside className="sticky top-0 hidden h-screen w-[216px] shrink-0 flex-col justify-between overflow-y-auto border-r border-line bg-nav px-3 pt-7 pb-4 min-[900px]:flex">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-0.5 px-3">
           <Link to="/" className="text-[28px] leading-tight font-bold text-ink">
@@ -89,11 +89,11 @@ export function Sidebar({
                 aria-current={current ? 'page' : undefined}
                 className={`flex h-[42px] items-center gap-3 rounded-[8px] px-3 text-[15px] transition-colors ${
                   current
-                    ? 'bg-accent font-bold text-on-accent'
+                    ? 'bg-panel-raised font-bold text-ink'
                     : 'font-medium text-ink-muted hover:bg-panel hover:text-ink'
                 }`}
               >
-                <Icon className="size-[18px]" aria-hidden />
+                <Icon className={`size-[18px] ${current ? 'text-accent' : ''}`} aria-hidden />
                 {section.label}
               </Link>
             )
@@ -235,7 +235,7 @@ function GamesDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto border-0 bg-panel sm:max-w-[760px]">
+      <DialogContent className="max-h-[85vh] overflow-y-auto border border-line bg-panel sm:max-w-[760px]">
         <DialogTitle className="text-[18px] font-bold text-ink">In game now</DialogTitle>
         <div className="space-y-3">
           {games.map((game) => (
@@ -270,7 +270,7 @@ export function InGameBar({ group, scope, games, members, staticData }: InGamePr
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-[52px] w-full items-center gap-2.5 rounded-[12px] bg-panel px-3.5 text-left"
+        className="flex h-[52px] w-full items-center gap-2.5 panel px-3.5 text-left"
       >
         <Gamepad2Icon className="size-5 shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">{playing.join(', ')}</span>

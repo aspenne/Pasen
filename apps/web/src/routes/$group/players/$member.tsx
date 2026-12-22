@@ -2,9 +2,8 @@ import { Link, createFileRoute, useParams, useSearch } from '@tanstack/react-rou
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ArrowLeftIcon, ChevronDownIcon } from 'lucide-react'
-import { PLATFORM_SHORT, type Platform } from '@pasen/shared'
 
-import { ExpandableGameRow, ResultPlate, WhoCell } from '@/components/GameRow'
+import { ExpandableGameRow, ResultLabel, WhoCell } from '@/components/GameRow'
 import { PageTabs } from '@/components/layout/PageHeader'
 import { useShellTools } from '@/components/layout/shell'
 import { InhouseRecord } from '@/components/customs/InhouseRecord'
@@ -149,7 +148,7 @@ function MemberPage() {
       )}
 
       {syncing && (
-        <p className="rounded-[12px] bg-panel px-5 py-3 text-[15px] font-medium text-ink-muted">
+        <p className="panel px-5 py-3 text-[15px] font-medium text-ink-muted">
           Still pulling history from Riot. The numbers below will keep growing.
         </p>
       )}
@@ -160,16 +159,10 @@ function MemberPage() {
         <>
           {customs && <InhouseRecord record={standings ? inhouseRecordOf(standings.standings, memberSlug) : null} />}
 
-          <section className="flex flex-col gap-4 rounded-[12px] bg-panel px-5 py-[18px]">
+          <section className="flex flex-col gap-4 panel px-5 py-[18px]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[19px] font-bold text-ink">Ranked solo over time</h2>
               <div className="flex flex-wrap items-center gap-3">
-                {ladder?.position && (
-                  <span className="text-[15px] font-medium text-ink-muted">
-                    #{ladder.position.toLocaleString('en-GB')} in{' '}
-                    {PLATFORM_SHORT[ladder.platform as Platform] ?? ladder.platform}
-                  </span>
-                )}
                 <Segmented
                   label="Period"
                   ground="bg-ground"
@@ -203,9 +196,9 @@ function MemberPage() {
         (history.isPending ? (
           <Skeleton className="h-[420px] rounded-[12px]" />
         ) : entries.length === 0 ? (
-          <p className="rounded-[12px] bg-panel px-5 py-4 text-[15px] text-ink-muted">No game in this queue yet.</p>
+          <p className="panel px-5 py-4 text-[15px] text-ink-muted">No game in this queue yet.</p>
         ) : (
-          <section aria-label="Matches" className="rounded-[12px] bg-panel px-5 pt-1.5 pb-2">
+          <section aria-label="Matches" className="panel px-5 pt-1.5 pb-2">
             <div className="divide-y divide-line">
               {entries.map((entry) => (
                 <MatchRow
@@ -250,7 +243,7 @@ function MatchRow({
   staticData?: StaticData
 }) {
   return (
-    <ExpandableGameRow matchId={entry.matchId} group={group} scope={scope} className="h-[66px] gap-[22px]">
+    <ExpandableGameRow matchId={entry.matchId} group={group} scope={scope} className="h-[62px] gap-3 sm:gap-[22px]">
       <WhoCell
         championId={entry.championId}
         championName={entry.championName}
@@ -259,11 +252,13 @@ function MatchRow({
         staticData={staticData}
         size={42}
       />
-      <span className="w-[54px] shrink-0">
-        <ResultPlate win={entry.win} remake={entry.remake} />
-      </span>
-      <span className="tnum w-[96px] shrink-0 text-right text-[16px] font-bold text-ink">
-        {entry.kills} / {entry.deaths} / {entry.assists}
+      <span className="flex shrink-0 flex-col items-end sm:contents">
+        <span className="shrink-0 sm:w-[54px]">
+          <ResultLabel win={entry.win} remake={entry.remake} />
+        </span>
+        <span className="tnum shrink-0 text-right text-[14px] font-bold whitespace-nowrap text-ink sm:w-[96px] sm:text-[15px]">
+          {entry.kills} / {entry.deaths} / {entry.assists}
+        </span>
       </span>
       <span className="tnum hidden w-[80px] shrink-0 text-right text-[15px] font-medium text-ink-muted md:block">
         {entry.cs} CS
