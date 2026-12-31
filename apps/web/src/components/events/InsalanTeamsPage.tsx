@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { QueueScope } from '@pasen/shared'
 import { ArrowUpRightIcon, CheckIcon, ClockIcon, StarIcon } from 'lucide-react'
 
+import { RoleFilterBar } from '@/components/RoleFilterBar'
 import { Segmented } from '@/components/player/PlayerPanels'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type InsalanPlayer, type InsalanTeamsBoard } from '@/lib/api'
@@ -11,6 +12,8 @@ import { dpmUrl, tierColor, tierCrest, timeAgo } from '@/lib/format'
 import { countdownClock, playersLadder, recordLabel, statusLabel } from '@/lib/insalan'
 import { pointsLabel } from '@/lib/ladder'
 import { tierOfPoints } from '@/lib/les'
+import { ROLE_FILTERS, type RoleFilter } from '@/lib/roles'
+import { roleIcon } from '@/lib/roulette'
 
 type Team = InsalanTeamsBoard['teams'][number]
 type View = 'teams' | 'players'
@@ -316,66 +319,102 @@ function TeamCard({ team }: { team: Team }) {
 }
 
 function PlayersLadder({ teams, group, scope }: { teams: Team[]; group: string; scope: QueueScope }) {
-  const ladder = playersLadder(teams)
+  const [role, setRole] = useState<RoleFilter>('ALL')
+  const ladder = playersLadder(teams, role)
+  const everyone = teams.flatMap((team) => team.players)
+  const unknown = everyone.filter((player) => player.lane === null).length
   let place = 0
   return (
-    <section className="overflow-x-auto panel px-5 pt-2.5 pb-2">
-      <div className="min-w-[640px]">
-        <div className="flex h-7 items-center gap-5 text-[13px] font-medium text-ink-muted">
-          <span className="w-[28px] shrink-0" />
-          <span className="flex-1">Player</span>
-          <span className="w-[220px] shrink-0">Team</span>
-          <span className="w-[200px] shrink-0 text-right font-bold text-ink">Solo/Duo rank</span>
-        </div>
-        <ol className="divide-y divide-line">
-          {ladder.map((player) => {
-            const crest = tierCrest(player.tier)
-            const rank = player.status === 'ranked' ? rankText(player) : null
-            const dpm = dpmUrl(player.riotId)
-            return (
-              <li key={`${player.team.externalId}-${player.riotId}`} className="flex min-h-14 items-center gap-5 py-2">
-                <span className="tnum w-[28px] shrink-0 text-[15px] font-medium text-ink-muted">
-                  {player.points === null ? '' : ++place}
-                </span>
-                <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span className="flex size-[26px] shrink-0 items-center justify-center">
-                    {crest && <img src={crest} alt="" aria-hidden width={24} height={24} />}
-                  </span>
-                  {dpm ? (
-                    <a href={dpm} target="_blank" rel="noreferrer" className="truncate text-[15px] font-semibold text-ink hover:text-link">
-                      {player.riotId}
-                    </a>
-                  ) : (
-                    <span className="truncate text-[15px] font-semibold text-ink">{player.riotId}</span>
-                  )}
-                  {player.memberSlug && (
-                    <Link
-                      to="/$group/players/$member"
-                      params={{ group, member: player.memberSlug }}
-                      search={{ scope }}
-                      className="shrink-0 text-[13px] font-semibold text-link hover:text-ink"
-                    >
-                      Pasen
-                    </Link>
-                  )}
-                </span>
-                <span className="flex w-[220px] shrink-0 items-center gap-2">
-                  <span className={`truncate text-[15px] font-medium ${player.team.ours ? 'text-link' : 'text-ink-muted'}`}>
-                    {player.team.name}
-                  </span>
-                  {!player.team.validated && <AwaitingValidation />}
-                </span>
-                <span className="flex w-[200px] shrink-0 flex-col items-end">
-                  <span className={`text-[15px] font-semibold ${rank ? 'text-ink' : 'text-ink-muted'}`}>{rank ?? statusLabel(player)}</span>
-                  {rank && recordLabel(player) && (
-                    <span className="text-[13px] font-medium text-ink-muted">{recordLabel(player)}</span>
-                  )}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <RoleFilterBar value={role} onChange={setRole} />
+        <p className="text-[14px] font-medium text-ink-muted">
+          Role played most in the last 10 ranked games
+          {unknown > 0 && `, unknown for ${unknown} of ${everyone.length} players`}
+        </p>
       </div>
-    </section>
+      {ladder.length === 0 ? (
+        <p className="panel px-5 py-4 text-[15px] text-ink-muted">No player known in this role yet.</p>
+      ) : (
+        <section className="overflow-x-auto panel px-5 pt-2.5 pb-2">
+          <div className="min-w-[640px]">
+            <div className="flex h-7 items-center gap-5 text-[13px] font-medium text-ink-muted">
+              <span className="w-[28px] shrink-0" />
+              <span className="flex-1">Player</span>
+              <span className="w-[220px] shrink-0">Team</span>
+              <span className="w-[200px] shrink-0 text-right font-bold text-ink">Solo/Duo rank</span>
+            </div>
+            <ol className="divide-y divide-line">
+              {ladder.map((player) => {
+                const crest = tierCrest(player.tier)
+                const rank = player.status === 'ranked' ? rankText(player) : null
+                const dpm = dpmUrl(player.riotId)
+                return (
+                  <li key={`${player.team.externalId}-${player.riotId}`} className="flex min-h-14 items-center gap-5 py-2">
+                    <span className="tnum w-[28px] shrink-0 text-[15px] font-medium text-ink-muted">
+                      {player.points === null ? '' : ++place}
+                    </span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <LaneIcon player={player} />
+                      <span className="flex size-[26px] shrink-0 items-center justify-center">
+                        {crest && <img src={crest} alt="" aria-hidden width={24} height={24} />}
+                      </span>
+                      {dpm ? (
+                        <a href={dpm} target="_blank" rel="noreferrer" className="truncate text-[15px] font-semibold text-ink hover:text-link">
+                          {player.riotId}
+                        </a>
+                      ) : (
+                        <span className="truncate text-[15px] font-semibold text-ink">{player.riotId}</span>
+                      )}
+                      {player.memberSlug && (
+                        <Link
+                          to="/$group/players/$member"
+                          params={{ group, member: player.memberSlug }}
+                          search={{ scope }}
+                          className="shrink-0 text-[13px] font-semibold text-link hover:text-ink"
+                        >
+                          Pasen
+                        </Link>
+                      )}
+                    </span>
+                    <span className="flex w-[220px] shrink-0 items-center gap-2">
+                      <span className={`truncate text-[15px] font-medium ${player.team.ours ? 'text-link' : 'text-ink-muted'}`}>
+                        {player.team.name}
+                      </span>
+                      {!player.team.validated && <AwaitingValidation />}
+                    </span>
+                    <span className="flex w-[200px] shrink-0 flex-col items-end">
+                      <span className={`text-[15px] font-semibold ${rank ? 'text-ink' : 'text-ink-muted'}`}>{rank ?? statusLabel(player)}</span>
+                      {rank && recordLabel(player) && (
+                        <span className="text-[13px] font-medium text-ink-muted">{recordLabel(player)}</span>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+
+/** The lane a player plays most, with how sure that is on hover. */
+function LaneIcon({ player }: { player: InsalanPlayer }) {
+  const role = ROLE_FILTERS.find((filter) => filter.key === player.lane)
+  return (
+    <span className="flex size-[18px] shrink-0 items-center justify-center">
+      {role?.icon && (
+        <img
+          src={roleIcon(role.icon as Parameters<typeof roleIcon>[0])}
+          alt={role.label}
+          title={`${role.label} in ${player.laneGames} of the last ${player.laneSample} ranked games`}
+          width={18}
+          height={18}
+          className="opacity-80"
+        />
+      )}
+    </span>
   )
 }

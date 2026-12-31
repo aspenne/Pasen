@@ -1,4 +1,5 @@
 import type { InsalanPlayer, InsalanTeamsBoard } from '@/lib/api'
+import type { RoleFilter } from '@/lib/roles'
 
 type Team = InsalanTeamsBoard['teams'][number]
 
@@ -30,8 +31,9 @@ export type RankedPlayer = InsalanPlayer & { team: Pick<Team, 'name' | 'external
 /**
  * Every listed player in one ladder, highest rank first; the unranked follow
  * in team order. A substitute counts here: this is about players, not teams.
+ * With a role, only the players who mostly play it.
  */
-export function playersLadder(teams: Team[]): RankedPlayer[] {
+export function playersLadder(teams: Team[], role: RoleFilter = 'ALL'): RankedPlayer[] {
   const all = teams.flatMap((team) =>
     team.players.map((player) => ({
       ...player,
@@ -39,6 +41,7 @@ export function playersLadder(teams: Team[]): RankedPlayer[] {
     }))
   )
   return all
+    .filter((player) => role === 'ALL' || player.lane === role)
     .map((player, index) => ({ player, index }))
     .sort((a, b) => (b.player.points ?? -1) - (a.player.points ?? -1) || a.index - b.index)
     .map(({ player }) => player)

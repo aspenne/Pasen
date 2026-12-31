@@ -30,11 +30,23 @@ function row(
     wins: 10,
     losses: 10,
     rankCheckedAt: new Date('2026-12-14T10:00:00Z'),
+    lane: null,
+    laneGames: null,
+    laneSample: null,
     ...extra,
   }
 }
 
 test.group('teamsBoard', () => {
+  test('says which lane a player plays, and in how many of the games read', ({ assert }) => {
+    const board = teamsBoard(
+      [row(1, 'a#1', 'GOLD', 'I', 0, { lane: 'MIDDLE', laneGames: 7, laneSample: 10 })],
+      []
+    )
+    const [player] = board.teams[0].players
+    assert.deepEqual([player.lane, player.laneGames, player.laneSample], ['MIDDLE', 7, 10])
+  })
+
   test('averages the ranked starters and ranks the teams by it', ({ assert }) => {
     const board = teamsBoard(
       [

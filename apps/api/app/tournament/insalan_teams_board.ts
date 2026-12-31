@@ -1,4 +1,4 @@
-import { ladderPoints } from '@pasen/shared'
+import { ladderPoints, type DraftRole } from '@pasen/shared'
 
 import type { LanEntrantRole, LanEntrantStatus } from '#models/lan_entrant'
 import { INSALAN_SYNC_EVERY_MS, INSALAN_TOURNAMENT, riotIdKey } from '#tournament/insalan_roster'
@@ -22,6 +22,9 @@ export type EntrantRow = {
   wins: number | null
   losses: number | null
   rankCheckedAt: Date | null
+  lane: DraftRole | null
+  laneGames: number | null
+  laneSample: number | null
 }
 
 /** A group member's account, to point an entrant at their Pasen profile. */
@@ -41,6 +44,10 @@ export type TeamsBoardPlayer = {
   points: number | null
   /** Set when the player is one of the group's members. */
   memberSlug: string | null
+  /** The lane they play most, in `laneGames` of the `laneSample` ranked games read. */
+  lane: DraftRole | null
+  laneGames: number | null
+  laneSample: number | null
 }
 
 export type TeamsBoardTeam = {
@@ -111,6 +118,9 @@ export function teamsBoard(
         losses: row.losses,
         points: row.status === 'ranked' ? ladderPoints(row) : null,
         memberSlug: memberOf(row),
+        lane: row.lane,
+        laneGames: row.laneGames,
+        laneSample: row.laneSample,
         position: row.position,
       }))
       // Starters first, each group by rank, the unranked in listed order after.

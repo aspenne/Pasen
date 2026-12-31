@@ -25,6 +25,8 @@ export const JOBS = {
   riotIdRefresh: 'backfill:riot-id-refresh',
   /** Re-read INSALAN's team list and every listed player's Solo/Duo rank. */
   insalanSync: 'backfill:insalan-sync',
+  /** Read the lane of a few INSALAN players from their ranked games. */
+  insalanLanes: 'backfill:insalan-lanes',
 } as const
 
 export type RecentSyncAccountPayload = { riotAccountId: number }
