@@ -23,6 +23,7 @@ import { DiscordService } from '#notifications/discord_service'
 import { JOBS, type RecentSyncAccountPayload } from '#queues/jobs'
 import { queue } from '#queues/main'
 import { riot } from '#riot/service'
+import { INSALAN_ROSTER_EVERY_MS } from '#tournament/insalan_roster'
 import { InsalanSyncService } from '#tournament/insalan_sync_service'
 import { DecayService, decayKey } from '#stats/decay_service'
 import { RiotKeyRejectedError } from '#riot/errors'
@@ -379,6 +380,8 @@ export async function processRiotIdRefresh(): Promise<void> {
 }
 
 export async function processInsalanSync(): Promise<void> {
-  const report = await new InsalanSyncService(riot(), logger).sync()
+  const report = await new InsalanSyncService(riot(), logger).sync(undefined, {
+    rosterEveryMs: INSALAN_ROSTER_EVERY_MS,
+  })
   logger.info(report, 'insalan teams synced')
 }

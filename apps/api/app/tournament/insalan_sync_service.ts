@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 
 import LanEntrant from '#models/lan_entrant'
 import RiotAccount from '#models/riot_account'
+import Setting from '#models/setting'
 import { RiotApiError, RiotKeyRejectedError, RiotNotFoundError } from '#riot/errors'
 import type { RiotClient } from '#riot/client'
 import type { LeagueEntryDto } from '#riot/types'
@@ -19,6 +20,12 @@ const PLATFORM = 'euw1' as const
 
 const FETCH_TIMEOUT_MS = 15_000
 
+/** When insalan.fr was last asked for its list, whatever it answered. */
+const ROSTER_ASKED_SETTING = 'insalan.roster_asked_at'
+
+/** The hourly timer drifts: a pass this close to the due time is the due one. */
+const ROSTER_SLACK_MS = 30 * 60_000
+
 export type InsalanSyncReport = {
   teams: number
   players: number
@@ -28,16 +35,25 @@ export type InsalanSyncReport = {
   invalid: number
   failed: number
   removed: number
-  /** False when insalan.fr gave no list and the stored players were used instead. */
+  /** False when the stored players were used: the list was refused, or not due yet. */
   rosterRead: boolean
+}
+
+export type InsalanImportReport = {
+  teams: number
+  validated: number
+  players: number
+  added: number
+  removed: number
 }
 
 /**
  * Reads INSALAN's team list and every listed player's Solo/Duo rank.
  *
- * The list is rewritten from the organiser on every pass, so a team that drops
- * out or swaps a player is followed. When insalan.fr refuses it, the players
- * already stored still get their rank: that comes from Riot, not from them.
+ * The stored list is rewritten each time the organiser's is read, so a team that
+ * drops out or swaps a player is followed. When insalan.fr refuses it, or was
+ * asked less than `rosterEveryMs` ago, the players already stored still get
+ * their rank: that comes from Riot, not from them.
  *
  * A Riot ID is resolved to a puuid once and kept; a player Pasen already tracks
  * reuses that account's puuid. Every Riot call is background priority, behind
@@ -68,20 +84,26 @@ export class InsalanSyncService {
     return roster
   }
 
-  async sync(now = DateTime.utc()): Promise<InsalanSyncReport> {
-    const existing = await LanEntrant.query()
-      .where('tournament', INSALAN_TOURNAMENT.key)
-      .orderBy('id')
+  /** Without `rosterEveryMs`, insalan.fr is asked for its list on this very pass. */
+  async sync(
+    now: DateTime = DateTime.utc(),
+    { rosterEveryMs = 0 }: { rosterEveryMs?: number } = {}
+  ): Promise<InsalanSyncReport> {
+    const existing = await this.stored()
 
     let roster: Roster | null = null
-    try {
-      roster = await this.roster()
-    } catch (error) {
-      if (existing.length === 0) throw error
-      this.logger?.warn(
-        { err: (error as Error).message, players: existing.length },
-        'insalan team list unavailable, refreshing the stored players'
-      )
+    if (existing.length === 0 || (await this.rosterDue(now, rosterEveryMs))) {
+      // Noted before asking, so a refusal waits for the next day as well.
+      await this.noteRosterAsked(now)
+      try {
+        roster = await this.roster()
+      } catch (error) {
+        if (existing.length === 0) throw error
+        this.logger?.warn(
+          { err: (error as Error).message, players: existing.length },
+          'insalan team list unavailable, refreshing the stored players'
+        )
+      }
     }
 
     const { rows, removed } = roster
@@ -122,6 +144,42 @@ export class InsalanSyncService {
     }
 
     return report
+  }
+
+  /**
+   * Stores a list an admin copied from insalan.fr. It stands for that day's
+   * reading; the ranks are left to the next `sync`.
+   */
+  async importList(
+    raw: RawTournament,
+    now: DateTime = DateTime.utc()
+  ): Promise<InsalanImportReport> {
+    const existing = await this.stored()
+    const { rows, removed } = await this.store(parseRoster(raw), existing)
+    await this.noteRosterAsked(now)
+
+    const teams = new Map(rows.map((row) => [row.teamExternalId, row.teamValidated]))
+    return {
+      teams: teams.size,
+      validated: [...teams.values()].filter(Boolean).length,
+      players: rows.length,
+      added: rows.length - (existing.length - removed),
+      removed,
+    }
+  }
+
+  private stored(): Promise<LanEntrant[]> {
+    return LanEntrant.query().where('tournament', INSALAN_TOURNAMENT.key).orderBy('id').exec()
+  }
+
+  private async noteRosterAsked(now: DateTime) {
+    await Setting.updateOrCreate({ key: ROSTER_ASKED_SETTING }, { value: now.toISO() })
+  }
+
+  private async rosterDue(now: DateTime, everyMs: number): Promise<boolean> {
+    const asked = await Setting.find(ROSTER_ASKED_SETTING)
+    if (typeof asked?.value !== 'string') return true
+    return now.toMillis() - Date.parse(asked.value) >= everyMs - ROSTER_SLACK_MS
   }
 
   /** Rewrites the stored entrants from the organiser's list. */

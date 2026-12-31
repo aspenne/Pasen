@@ -25,7 +25,7 @@ export function recordLabel(player: Pick<InsalanPlayer, 'wins' | 'losses'>): str
   return `${Math.round(((player.wins ?? 0) / games) * 100)}% · ${games} games`
 }
 
-export type RankedPlayer = InsalanPlayer & { team: Pick<Team, 'name' | 'externalId' | 'ours'> }
+export type RankedPlayer = InsalanPlayer & { team: Pick<Team, 'name' | 'externalId' | 'ours' | 'validated'> }
 
 /**
  * Every listed player in one ladder, highest rank first; the unranked follow
@@ -33,7 +33,10 @@ export type RankedPlayer = InsalanPlayer & { team: Pick<Team, 'name' | 'external
  */
 export function playersLadder(teams: Team[]): RankedPlayer[] {
   const all = teams.flatMap((team) =>
-    team.players.map((player) => ({ ...player, team: { name: team.name, externalId: team.externalId, ours: team.ours } }))
+    team.players.map((player) => ({
+      ...player,
+      team: { name: team.name, externalId: team.externalId, ours: team.ours, validated: team.validated },
+    }))
   )
   return all
     .map((player, index) => ({ player, index }))

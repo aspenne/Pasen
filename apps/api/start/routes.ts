@@ -22,6 +22,7 @@ const AdminDraftsController = () => import('#controllers/admin/drafts_controller
 const AdminRouletteController = () => import('#controllers/admin/roulette_controller')
 const RiotIdAliasesController = () => import('#controllers/admin/riot_id_aliases_controller')
 const AccountController = () => import('#controllers/account_controller')
+const AdminInsalanController = () => import('#controllers/admin/insalan_controller')
 const UsersController = () => import('#controllers/admin/users_controller')
 
 /*
@@ -142,6 +143,8 @@ router
         router.delete('/admin/drafts/:id', [AdminDraftsController, 'destroy'])
         router.delete('/admin/drafts/:id/seats/:side', [AdminDraftsController, 'freeSeat'])
         router.post('/admin/drafts/:id/undo', [AdminDraftsController, 'undo'])
+
+        router.post('/admin/insalan/teams', [AdminInsalanController, 'store'])
 
         router.get('/admin/users', [UsersController, 'index'])
         router.patch('/admin/users/:id', [UsersController, 'update']).where('id', /^\d+$/)

@@ -561,6 +561,16 @@ export type ProfileCardStats = {
   bestChampion: { championName: string; games: number; winRate: number } | null
 }
 
+export type InsalanImportReport = {
+  teams: number
+  validated: number
+  players: number
+  added: number
+  removed: number
+  /** False when the worker could not be asked: the ranks then come with its hourly pass. */
+  ranksQueued: boolean
+}
+
 export type UserRole = 'member' | 'admin'
 
 /** Who is signed in, if anyone, and what they may do. */
@@ -947,6 +957,10 @@ export const api = {
   users: () => apiFetch<{ users: AdminUser[] }>('/api/admin/users'),
   updateUser: (id: number, patch: UserPatch) =>
     apiFetch<AdminUser>(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+
+  /** The team list as copied from insalan.fr, whole: the API keeps what it needs. */
+  importInsalanTeams: (list: unknown) =>
+    apiFetch<InsalanImportReport>('/api/admin/insalan/teams', { method: 'POST', body: JSON.stringify({ list }) }),
 
   adminStatus: () => apiFetch<AdminStatus>('/api/admin/status'),
   setRiotKey: (key: string) =>

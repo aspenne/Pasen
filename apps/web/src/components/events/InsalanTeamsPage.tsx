@@ -115,7 +115,7 @@ export function InsalanTeamsPage({ group }: { group: string }) {
 
       {teams.length === 0 ? (
         <p className="panel px-5 py-4 text-[15px] text-ink-muted">
-          No team read from insalan.fr yet. The list is refreshed every three hours.
+          No team read from insalan.fr yet. The list is refreshed once a day.
         </p>
       ) : view === 'players' ? (
         <PlayersLadder teams={teams} group={group} scope={scope} />
@@ -274,6 +274,19 @@ function PlayerCard({ player, group, scope }: { player: InsalanPlayer; group: st
   )
 }
 
+/** Marks a team insalan.fr lists but has not validated yet. */
+function AwaitingValidation({ className = '' }: { className?: string }) {
+  return (
+    <span
+      title="Registered on insalan.fr, awaiting validation"
+      className={`flex shrink-0 items-center gap-1 rounded-[4px] bg-panel-raised px-1.5 py-0.5 text-[12px] font-semibold text-ink-muted ${className}`}
+    >
+      <ClockIcon className="size-3" aria-hidden />
+      Not validated
+    </span>
+  )
+}
+
 /** A team of the field: place, name, average, and its players' ranks. */
 function TeamCard({ team }: { team: Team }) {
   return (
@@ -281,6 +294,7 @@ function TeamCard({ team }: { team: Team }) {
       <span className="flex min-w-0 items-center gap-2.5">
         <span className="tnum text-[16px] font-bold text-ink-muted">{team.place ?? '–'}</span>
         <span className="truncate text-[16px] font-bold text-ink">{team.name}</span>
+        {!team.validated && <AwaitingValidation className="ml-auto" />}
       </span>
       <AverageLine team={team} size={20} />
       <span className="h-px bg-line" />
@@ -345,8 +359,11 @@ function PlayersLadder({ teams, group, scope }: { teams: Team[]; group: string; 
                     </Link>
                   )}
                 </span>
-                <span className={`w-[220px] shrink-0 truncate text-[15px] font-medium ${player.team.ours ? 'text-link' : 'text-ink-muted'}`}>
-                  {player.team.name}
+                <span className="flex w-[220px] shrink-0 items-center gap-2">
+                  <span className={`truncate text-[15px] font-medium ${player.team.ours ? 'text-link' : 'text-ink-muted'}`}>
+                    {player.team.name}
+                  </span>
+                  {!player.team.validated && <AwaitingValidation />}
                 </span>
                 <span className="flex w-[200px] shrink-0 flex-col items-end">
                   <span className={`text-[15px] font-semibold ${rank ? 'text-ink' : 'text-ink-muted'}`}>{rank ?? statusLabel(player)}</span>

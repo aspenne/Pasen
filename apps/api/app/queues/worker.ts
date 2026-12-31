@@ -29,7 +29,7 @@ const SCHEDULE = [
   { queue: 'backfill', name: JOBS.backfillStep, every: 60_000 },
   { queue: 'backfill', name: JOBS.staticSync, every: 86_400_000 },
   { queue: 'backfill', name: JOBS.riotIdRefresh, every: 86_400_000 },
-  // INSALAN's teams and their ranks, hourly: one league call per player.
+  // INSALAN's ranks, hourly: one league call per player. Its team list, once a day.
   { queue: 'backfill', name: JOBS.insalanSync, every: INSALAN_SYNC_EVERY_MS },
 ] as const
 

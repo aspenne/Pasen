@@ -9,6 +9,7 @@ import { AccountForms } from '@/components/account/AccountForms'
 import { PageTabs } from '@/components/layout/PageHeader'
 import { CaptureDevices } from '@/components/admin/CaptureDevices'
 import { CustomGames } from '@/components/admin/CustomGames'
+import { InsalanImport } from '@/components/admin/InsalanImport'
 import { MainAccount } from '@/components/admin/MainAccount'
 import { PreviousNames } from '@/components/admin/PreviousNames'
 import { Users } from '@/components/admin/Users'
@@ -39,7 +40,11 @@ import { timeAgo } from '@/lib/format'
 /** The tab is in the URL, so the account menu can open the admin where it is needed. */
 export const Route = createFileRoute('/admin')({
   validateSearch: (search: Record<string, unknown>): { tab?: AdminTab } =>
-    search.tab === 'users' || search.tab === 'customs' || search.tab === 'devices' || search.tab === 'key'
+    search.tab === 'users' ||
+    search.tab === 'customs' ||
+    search.tab === 'devices' ||
+    search.tab === 'insalan' ||
+    search.tab === 'key'
       ? { tab: search.tab }
       : {},
   component: Admin,
@@ -47,13 +52,14 @@ export const Route = createFileRoute('/admin')({
 
 const DEFAULT_GROUP = import.meta.env.VITE_DEFAULT_GROUP ?? 'arigafion'
 
-type AdminTab = 'users' | 'customs' | 'devices' | 'key'
+type AdminTab = 'users' | 'customs' | 'devices' | 'insalan' | 'key'
 
 const ADMIN_TABS: { key: AdminTab | undefined; label: string }[] = [
   { key: undefined, label: 'Accounts' },
   { key: 'users', label: 'Users' },
   { key: 'customs', label: 'Customs' },
   { key: 'devices', label: 'Devices' },
+  { key: 'insalan', label: 'INSALAN' },
   { key: 'key', label: 'API key' },
 ]
 
@@ -176,6 +182,7 @@ function Console({ self, tab }: { self: string | null; tab?: AdminTab }) {
       {tab === 'users' && <Users accounts={status.data.accounts} self={self} />}
       {tab === 'customs' && <CustomGames group={DEFAULT_GROUP} />}
       {tab === 'devices' && <CaptureDevices group={DEFAULT_GROUP} />}
+      {tab === 'insalan' && <InsalanImport />}
       {tab === 'key' && <RiotKeyCard status={status.data.riotKey} budget={status.data.budget} />}
     </div>
   )
