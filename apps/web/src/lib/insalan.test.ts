@@ -28,7 +28,18 @@ describe('playersLadder', () => {
       team(2, [player('c', 3100), player('d', null), player('e', 2400, { role: 'substitute' })]),
     ])
     expect(ladder.map((p) => p.riotId)).toEqual(['c', 'a', 'e', 'b', 'd'])
-    expect(ladder[1].team).toEqual({ name: 'T1', externalId: 1, ours: true })
+    expect(ladder[1].team).toEqual({ name: 'T1', externalId: 1, ours: true, validated: true })
+  })
+
+  it('keeps the players of a team awaiting validation, and says so', () => {
+    const ladder = playersLadder([
+      team(1, [player('a', 2400)]),
+      { ...team(2, [player('b', 3100)]), validated: false },
+    ])
+    expect(ladder.map((p) => [p.riotId, p.team.validated])).toEqual([
+      ['b', false],
+      ['a', true],
+    ])
   })
 })
 

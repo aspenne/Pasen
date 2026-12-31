@@ -59,3 +59,8 @@ export async function closeQueues(): Promise<void> {
 export async function enqueuePuuidRekey(): Promise<void> {
   await queue('recent').add(JOBS.puuidRekey, {}, { jobId: 'puuid-rekey' })
 }
+
+/** Reads the INSALAN ranks now, for the players a pasted list just added. */
+export async function enqueueInsalanSync(): Promise<void> {
+  await queue('backfill').add(JOBS.insalanSync, {})
+}

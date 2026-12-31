@@ -1,10 +1,14 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { DateTime } from 'luxon'
 
 import LanEntrant from '#models/lan_entrant'
 import RiotAccount from '#models/riot_account'
+import User from '#models/user'
 import { RiotApiError, RiotKeyRejectedError, RiotNotFoundError } from '#riot/errors'
 import type { LeagueEntryDto } from '#riot/types'
+import { queue } from '#queues/main'
+import type { RawTournament } from '#tournament/insalan_roster'
 import { InsalanSyncService } from '#tournament/insalan_sync_service'
 import { seedGroup } from '#tests/helpers'
 
@@ -207,6 +211,45 @@ test.group('INSALAN sync', (group) => {
     }
   })
 
+  test('asks insalan.fr once a day, even refused, while the ranks follow every pass', async ({
+    assert,
+  }) => {
+    const every = { rosterEveryMs: 86_400_000 }
+    const start = DateTime.fromISO('2026-12-31T08:00:00Z')
+    let asked = 0
+    const answer = (inner: typeof fetch) =>
+      (async (...args: Parameters<typeof fetch>) => {
+        asked++
+        return inner(...args)
+      }) as typeof fetch
+    const pass = async (at: DateTime, lp: number, inner: typeof fetch) => {
+      const { riot } = fakeRiot({ 'A#1': 'p-a' }, { 'p-a': [solo('GOLD', 'I', lp)] })
+      await new InsalanSyncService(riot, undefined, { fetch: answer(inner) }).sync(at, every)
+      const [row] = await LanEntrant.all()
+      assert.equal(row.leaguePoints, lp)
+      return row
+    }
+    const list = (name: string) => fakeFetch([{ id: 1, name, validated: true, players: ['A#1'] }])
+    const refused = (async () => new Response('Forbidden', { status: 403 })) as typeof fetch
+
+    await pass(start, 10, list('T'))
+    assert.equal(asked, 1)
+
+    const hourLater = await pass(start.plus({ hours: 1 }), 20, list('T renamed'))
+    assert.equal(asked, 1)
+    assert.equal(hourLater.teamName, 'T')
+
+    // A timer firing a little early still counts as the next day.
+    await pass(start.plus({ hours: 24 }).minus({ seconds: 5 }), 30, refused)
+    assert.equal(asked, 2)
+    await pass(start.plus({ hours: 25 }), 40, list('T renamed'))
+    assert.equal(asked, 2)
+
+    const nextDay = await pass(start.plus({ hours: 48 }), 50, list('T renamed'))
+    assert.equal(asked, 3)
+    assert.equal(nextDay.teamName, 'T renamed')
+  })
+
   test('fails when the list is refused and no player is stored', async ({ assert }) => {
     const { riot } = fakeRiot({}, {})
     await assert.rejects(
@@ -247,6 +290,109 @@ test.group('INSALAN sync', (group) => {
       /rejected the API key/
     )
     assert.equal(calls.league, 1)
+  })
+})
+
+test.group('INSALAN list pasted by an admin', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  const URL = '/api/admin/insalan/teams'
+  const list = (teams: NonNullable<RawTournament['teams']>, id = 19) => ({
+    list: { id, name: 'LoL', teams },
+  })
+  const team = (id: number, validated: boolean, ...players: string[]) => ({
+    id,
+    name: `T${id}`,
+    validated,
+    captain: players[0] ?? null,
+    players: players.map((name) => ({ name_in_game: name, payment_status: null })),
+    substitutes: [],
+    managers: [],
+  })
+  const admin = () =>
+    User.create({ email: 'admin@pasen.test', password: 'a-long-enough-password', role: 'admin' })
+
+  test('replaces the stored teams, keeping the ranks already read', async ({ assert }) => {
+    const { riot, calls } = fakeRiot(
+      { 'A#1': 'p-a', 'B#1': 'p-b' },
+      { 'p-a': [solo('GOLD', 'I', 10)], 'p-b': [solo('GOLD', 'I', 20)] }
+    )
+    const now = DateTime.fromISO('2026-12-31T08:00:00Z') as DateTime
+    await new InsalanSyncService(riot, undefined, {
+      fetch: fakeFetch([{ id: 1, name: 'T1', validated: false, players: ['A#1', 'B#1'] }]),
+    }).sync(now)
+    const before = { ...calls }
+
+    let asked = 0
+    const service = new InsalanSyncService(riot, undefined, {
+      fetch: (async () => {
+        asked++
+        return new Response('Forbidden', { status: 403 })
+      }) as typeof fetch,
+    })
+    const later = now.plus({ hours: 30 })
+    const report = await service.importList(
+      list([team(1, true, 'A#1'), team(2, false, 'C#1')]).list,
+      later
+    )
+
+    assert.deepEqual(report, { teams: 2, validated: 1, players: 2, added: 1, removed: 1 })
+    assert.deepEqual(calls, before)
+    const rows = await LanEntrant.query().orderBy('teamExternalId')
+    assert.deepEqual(
+      rows.map((r) => [r.riotId, r.teamValidated, r.status, r.leaguePoints]),
+      [
+        ['A#1', true, 'ranked', 10],
+        ['C#1', false, 'pending', null],
+      ]
+    )
+
+    // A pasted list is that day's reading: the next pass only reads ranks.
+    await service.sync(later.plus({ minutes: 1 }), { rosterEveryMs: 86_400_000 })
+    assert.equal(asked, 0)
+  })
+
+  test('stores the pasted list and queues a rank pass', async ({ client, assert, cleanup }) => {
+    // The test Redis is its own database: nothing else queues there.
+    cleanup(() => queue('backfill').drain())
+    await queue('backfill').drain()
+
+    const response = await client
+      .post(URL)
+      .json(list([team(1, false, 'A#1', 'Rεsh #4796')]))
+      .loginAs(await admin())
+    response.assertStatus(200)
+    assert.deepEqual(response.body(), {
+      teams: 1,
+      validated: 0,
+      players: 2,
+      added: 2,
+      removed: 0,
+      ranksQueued: true,
+    })
+    assert.equal(await queue('backfill').getWaitingCount(), 1)
+  })
+
+  test('is for admins only', async ({ client }) => {
+    const response = await client.post(URL).json(list([team(1, true, 'A#1')]))
+    response.assertStatus(401)
+  })
+
+  test('refuses another tournament, a list without players and anything else', async ({
+    client,
+    assert,
+  }) => {
+    const user = await admin()
+    for (const body of [
+      list([team(1, true, 'A#1')], 18),
+      list([team(1, false)]),
+      { list: { id: 19 } },
+      { list: 'hello' },
+    ]) {
+      const response = await client.post(URL).json(body).loginAs(user)
+      response.assertStatus(422)
+    }
+    assert.lengthOf(await LanEntrant.all(), 0)
   })
 })
 

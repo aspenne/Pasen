@@ -12,10 +12,13 @@ export const INSALAN_TOURNAMENT = {
 } as const
 
 /**
- * How often the worker re-reads the list and the ranks. A couple of hundred
+ * How often the worker re-reads the ranks from Riot. A couple of hundred
  * players at one league call each is a fraction of an hour's Riot budget.
  */
 export const INSALAN_SYNC_EVERY_MS = 3_600_000
+
+/** How often the worker asks insalan.fr for its team list: once a day is enough, and polite. */
+export const INSALAN_ROSTER_EVERY_MS = 86_400_000
 
 /** The parts of the organiser's document Pasen uses. Everything else is ignored. */
 type RawPlayer = { name_in_game?: string | null }
