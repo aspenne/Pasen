@@ -31,13 +31,14 @@ function fakeRiot(
   matches: Record<string, Record<string, string>>,
   failing: Record<string, Error> = {}
 ) {
-  const calls = { ids: 0, match: 0 }
+  const calls = { ids: 0, match: 0, asked: [] as unknown[] }
   return {
     calls,
     riot: {
       match: {
-        idsByPuuid: async (puuid: string) => {
+        idsByPuuid: async (puuid: string, _platform: string, query: unknown) => {
           calls.ids++
+          calls.asked.push(query)
           if (failing[puuid]) throw failing[puuid]
           return Object.keys(matches).filter((id) => puuid in matches[id])
         },
@@ -78,6 +79,7 @@ test.group('INSALAN lanes', (group) => {
     assert.deepEqual([b.lane, b.laneGames, b.laneSample], ['UTILITY', 1, 2])
     // A match two entrants shared is read once.
     assert.equal(calls.match, 4)
+    assert.deepEqual(calls.asked[0], { count: 30, type: 'ranked' })
   })
 
   test('leaves no lane to a player without a ranked game, and does not ask again that week', async ({
@@ -102,7 +104,9 @@ test.group('INSALAN lanes', (group) => {
     const { riot, calls } = fakeRiot({})
     const service = new InsalanLaneService(riot)
     await service.readDue(NOW)
-    assert.equal(calls.ids, 5)
+    assert.equal(calls.ids, 3)
+    await service.readDue(NOW)
+    assert.equal(calls.ids, 6)
     await service.readDue(NOW)
     assert.equal(calls.ids, 7)
     await service.readDue(NOW)

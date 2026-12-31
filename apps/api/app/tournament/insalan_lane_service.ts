@@ -11,10 +11,10 @@ import { INSALAN_TOURNAMENT } from '#tournament/insalan_roster'
 const PLATFORM = 'euw1' as const
 
 /** Enough games to tell a main role from an autofill, at one Riot call each. */
-const GAMES = 10
+const GAMES = 30
 
 /** A pass costs up to this many players times GAMES + 1 calls. */
-const PLAYERS_PER_PASS = 5
+const PLAYERS_PER_PASS = 3
 
 /** A main role barely moves: reading it again every week is plenty. */
 const AGAIN_AFTER = { days: 7 }

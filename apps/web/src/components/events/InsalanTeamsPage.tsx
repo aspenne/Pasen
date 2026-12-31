@@ -329,7 +329,7 @@ function PlayersLadder({ teams, group, scope }: { teams: Team[]; group: string; 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <RoleFilterBar value={role} onChange={setRole} />
         <p className="text-[14px] font-medium text-ink-muted">
-          Role played most in the last 10 ranked games
+          Role played most in the last 30 ranked games
           {unknown > 0 && `, unknown for ${unknown} of ${everyone.length} players`}
         </p>
       </div>
