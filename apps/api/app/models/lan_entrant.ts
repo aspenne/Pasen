@@ -1,4 +1,5 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { DraftRole } from '@pasen/shared'
 import { DateTime } from 'luxon'
 
 export type LanEntrantRole = 'player' | 'substitute'
@@ -64,6 +65,19 @@ export default class LanEntrant extends BaseModel {
 
   @column.dateTime()
   declare rankCheckedAt: DateTime | null
+
+  /** The lane of most of their recent ranked games; null when unread or without any. */
+  @column()
+  declare lane: DraftRole | null
+
+  @column()
+  declare laneGames: number | null
+
+  @column()
+  declare laneSample: number | null
+
+  @column.dateTime()
+  declare laneDueAt: DateTime | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

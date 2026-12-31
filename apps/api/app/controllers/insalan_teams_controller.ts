@@ -47,6 +47,9 @@ export default class InsalanTeamsController {
           wins: row.wins,
           losses: row.losses,
           rankCheckedAt: row.rankCheckedAt?.toJSDate() ?? null,
+          lane: row.lane,
+          laneGames: row.laneGames,
+          laneSample: row.laneSample,
         })),
         accounts.map((account) => ({
           memberSlug: account.member.slug,

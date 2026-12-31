@@ -24,6 +24,7 @@ import { JOBS, type RecentSyncAccountPayload } from '#queues/jobs'
 import { queue } from '#queues/main'
 import { riot } from '#riot/service'
 import { INSALAN_ROSTER_EVERY_MS } from '#tournament/insalan_roster'
+import { InsalanLaneService } from '#tournament/insalan_lane_service'
 import { InsalanSyncService } from '#tournament/insalan_sync_service'
 import { DecayService, decayKey } from '#stats/decay_service'
 import { RiotKeyRejectedError } from '#riot/errors'
@@ -377,6 +378,11 @@ export async function processRiotIdRefresh(): Promise<void> {
   for (const rename of report.renamed) {
     await discord.announce(renameAnnouncement(rename.accountId, rename.from, rename.to))
   }
+}
+
+export async function processInsalanLanes(): Promise<void> {
+  const read = await new InsalanLaneService(riot(), logger).readDue()
+  if (read > 0) logger.info({ read }, 'insalan lanes read')
 }
 
 export async function processInsalanSync(): Promise<void> {

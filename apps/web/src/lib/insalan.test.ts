@@ -15,6 +15,9 @@ const player = (riotId: string, points: number | null, extra: Partial<InsalanPla
   losses: null,
   points,
   memberSlug: null,
+  lane: null,
+  laneGames: null,
+  laneSample: null,
   ...extra,
 })
 
@@ -29,6 +32,15 @@ describe('playersLadder', () => {
     ])
     expect(ladder.map((p) => p.riotId)).toEqual(['c', 'a', 'e', 'b', 'd'])
     expect(ladder[1].team).toEqual({ name: 'T1', externalId: 1, ours: true, validated: true })
+  })
+
+  it('keeps one role, substitutes included, and leaves out who has none', () => {
+    const teams = [
+      team(1, [player('a', 2400, { lane: 'MIDDLE' }), player('b', 2900, { lane: 'JUNGLE' })]),
+      team(2, [player('c', 3100, { lane: 'MIDDLE', role: 'substitute' }), player('d', 3000)]),
+    ]
+    expect(playersLadder(teams, 'MIDDLE').map((p) => p.riotId)).toEqual(['c', 'a'])
+    expect(playersLadder(teams, 'ALL')).toHaveLength(4)
   })
 
   it('keeps the players of a team awaiting validation, and says so', () => {

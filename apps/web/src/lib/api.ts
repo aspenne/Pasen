@@ -1,4 +1,4 @@
-import type { QueueGroup, QueueScope } from '@pasen/shared'
+import type { QueueGroup, QueueScope, DraftRole } from '@pasen/shared'
 
 /*
  * Empty in production: the site and the API share one origin behind the reverse
@@ -772,6 +772,10 @@ export type InsalanPlayer = {
   losses: number | null
   points: number | null
   memberSlug: string | null
+  /** The lane they play most, in `laneGames` of the `laneSample` ranked games read; null when unknown. */
+  lane: DraftRole | null
+  laneGames: number | null
+  laneSample: number | null
 }
 
 /** Every INSALAN team, ranked by its starters' average elo. */
